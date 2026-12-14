@@ -1,0 +1,9 @@
+# External player carry compatibility contract
+
+Consumer: PlayerCarry 1.5-vephilim or another optional consumer. Provider: CdrKnockout 1.1.0-RC4+ while the capability remains compatible.
+
+Discover the Bukkit ServicesManager registration for dev.cadera.cdrknockout.api.CdrKnockoutApi using the provider's classloader; do not shade a duplicate API interface. On the main server thread invoke boolean isExternalCarryAllowed(Player) for both participants immediately before external mount/eject. No exact JAR version comparison. An absent provider permits standalone operation; installed but disabled, missing capability, unavailable registration, or failed invocation must deny external carry. Restart normally after replacement; no manual linkage or token.
+
+The capability is additive and defaults to false for unknown implementations. Never use it to bypass CdrKnockout's validated KO carry. Normal external /carry is permitted only for eligible healthy participants. KO victims use CdrKnockout right-click carry; Shift drops. The native player-to-player mount event rejects unauthorized KO/busy mounts even from older carry plugins. Existing player-to-player attachments are detached at knockout and recovery, with retry on the KO tick; unrelated plugins may cancel dismount and must be tested. Does not grant region bypass or claim all normal carry respects region plugins; KO carry continues using its own configured policy.
+
+Live gate: normal /carry and toggle, KO target or actor denied, persisted KO during join, actor/target KO mid-normal-carry, KO carry/shift/drop, /carry during managed carry/search/revive/execution, disable/missing provider, older consumer, region boundary, reconnect/restart. Verify no stuck mount/pose, no unauthorized transfer, and no speed leak. Both standalone installs must work. No Stable claim until live tests pass. The older RC3 smoke workflow intentionally tests the exact RC3 artifact only.

@@ -15,6 +15,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityMountEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -97,6 +98,15 @@ public final class KnockoutListener implements Listener {
             if (manager.isKnocked(player) && manager.restriction("attack", true)) {
                 event.setCancelled(true);
             }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlayerMount(EntityMountEvent event) {
+        if (!(event.getEntity() instanceof Player target) || !(event.getMount() instanceof Player carrier)) return;
+        if (manager.permitsManagedCarryMount(carrier, target)) return;
+        if (!manager.isExternalCarryAllowed(carrier) || !manager.isExternalCarryAllowed(target)) {
+            event.setCancelled(true);
         }
     }
 

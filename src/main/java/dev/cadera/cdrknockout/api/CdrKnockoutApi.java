@@ -19,6 +19,13 @@ public interface CdrKnockoutApi {
 
     boolean isDeathInProgress(Player player);
 
+    /**
+     * Stable capability: external player-to-player carry is permitted for this participant.
+     * Call for both participants on the server thread immediately before mounting/dismounting.
+     * Unknown implementations fail closed; no dependency on the plugin version string.
+     */
+    default boolean isExternalCarryAllowed(Player player) { return false; }
+
     long getRemainingSeconds(Player player);
 
     Optional<KnockoutSnapshot> getSnapshot(Player player);

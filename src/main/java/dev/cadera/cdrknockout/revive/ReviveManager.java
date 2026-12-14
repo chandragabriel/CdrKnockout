@@ -211,6 +211,7 @@ public final class ReviveManager {
                     || knockoutManager.isKnocked(candidate) || knockoutManager.interactionBusy(candidate)
                     || candidate.isDead()
                     || !candidate.isOnline()
+                    || candidate.isInsideVehicle() || !candidate.getPassengers().isEmpty()
                     || !candidate.isSneaking()) {
                 continue;
             }
@@ -279,6 +280,7 @@ public final class ReviveManager {
                 || knockoutManager.isKnocked(reviver)
                 || knockoutManager.interactionBusy(target) || knockoutManager.interactionBusy(reviver)
                 || !target.getWorld().equals(reviver.getWorld())
+                || reviver.isInsideVehicle() || !reviver.getPassengers().isEmpty()
                 || !reviver.isSneaking()
                 || (executionManager != null && (executionManager.isTargetBeingExecuted(target)
                 || executionManager.isExecutor(reviver)))) {

@@ -75,6 +75,28 @@ public final class KnockoutManager {
         this.interactions = interactions;
     }
 
+    /** Stable policy used by external carry consumers and the native mount guard. */
+    public boolean isExternalCarryAllowed(Player player) {
+        return player != null && player.isOnline() && !player.isDead()
+                && !isKnocked(player) && !hasPersistedKnockout(player) && !isDeathInProgress(player)
+                && !interactionBusy(player)
+                && (reviveManager == null || (!reviveManager.isReviver(player) && !reviveManager.isTargetBeingRevived(player)))
+                && (executionManager == null || (!executionManager.isExecutor(player) && !executionManager.isTargetBeingExecuted(player)))
+                && (selfReviveManager == null || !selfReviveManager.isSelfReviving(player));
+    }
+
+    public boolean permitsManagedCarryMount(Player carrier, Player target) {
+        return interactions != null && interactions.permitsMount(carrier, target);
+    }
+
+    /** Detach player-to-player attachments before capturing the KO anchor. */
+    private void detachExternalCarry(Player player) {
+        if (player.getVehicle() instanceof Player) player.leaveVehicle();
+        for (org.bukkit.entity.Entity passenger : new ArrayList<>(player.getPassengers())) {
+            if (passenger instanceof Player) player.removePassenger(passenger);
+        }
+    }
+
     public boolean interactionBusy(Player player) {
         return interactions != null && interactions.busy(player);
     }
@@ -226,6 +248,7 @@ public final class KnockoutManager {
             return false;
         }
 
+        detachExternalCarry(player);
         KnockoutSession session = stored.toSession(anchor);
         long now = System.currentTimeMillis();
         boolean offlineTimeCounts = plugin.getConfig().getBoolean(
@@ -309,6 +332,7 @@ public final class KnockoutManager {
         }
 
         if (interactions != null) interactions.finishFor(player);
+        detachExternalCarry(player);
         long now = System.currentTimeMillis();
         boolean bleedoutEnabled = plugin.getConfig().getBoolean("knockout.bleedout.enabled", true);
         long durationSeconds = Math.max(1L, plugin.getConfig().getLong("knockout.duration-seconds", 60L));
@@ -682,6 +706,9 @@ public final class KnockoutManager {
             }
 
             if (!isCarried(player)) {
+                if (player.getVehicle() instanceof Player || player.getPassengers().stream().anyMatch(e -> e instanceof Player)) {
+                    detachExternalCarry(player);
+                }
                 poseEngine.apply(player, session);
                 if (plugin.getConfig().getBoolean("knockout.movement.zero-velocity", true)) {
                     player.setVelocity(new Vector(0, 0, 0));

@@ -61,6 +61,7 @@ public final class KnockoutInteractions implements Listener {
     private final LootRecoveryJournal journal;
     private boolean lootFault;
     private long ticks;
+    private Carry mountIntent;
 
     private record Carry(UUID actor, UUID target) {}
     private static final class Search {
@@ -135,6 +136,22 @@ public final class KnockoutInteractions implements Listener {
 
     public boolean busy(Player player) {
         return player != null && locks.busy(player.getUniqueId());
+    }
+
+    /** Only the synchronous, validated internal addPassenger call may mount a KO. */
+    public boolean permitsMount(Player carrier, Player target) {
+        return mountIntent != null && mountIntent.actor().equals(carrier.getUniqueId())
+                && mountIntent.target().equals(target.getUniqueId())
+                && carries.get(mountIntent.actor()) == mountIntent;
+    }
+
+    private boolean attach(Carry carry, Player actor, Player target) {
+        mountIntent = carry;
+        try {
+            return actor.addPassenger(target);
+        } finally {
+            mountIntent = null;
+        }
     }
 
     public boolean isCarried(Player player) {
@@ -221,7 +238,7 @@ public final class KnockoutInteractions implements Listener {
         } else {
             Carry carry = new Carry(actor.getUniqueId(), target.getUniqueId());
             carries.put(carry.actor(), carry);
-            if (!safeGround(actor.getLocation()) || !actor.addPassenger(target)) {
+            if (!safeGround(actor.getLocation()) || !attach(carry, actor, target)) {
                 carries.remove(carry.actor(), carry);
                 locks.release(carry.actor(), carry.target());
                 return;

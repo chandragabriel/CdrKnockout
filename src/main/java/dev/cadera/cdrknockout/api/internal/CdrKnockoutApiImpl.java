@@ -55,6 +55,11 @@ public final class CdrKnockoutApiImpl implements CdrKnockoutApi {
     }
 
     @Override
+    public boolean isExternalCarryAllowed(Player player) {
+        return knockoutManager.isExternalCarryAllowed(player);
+    }
+
+    @Override
     public long getRemainingSeconds(Player player) {
         return knockoutManager.getRemainingSeconds(player);
     }

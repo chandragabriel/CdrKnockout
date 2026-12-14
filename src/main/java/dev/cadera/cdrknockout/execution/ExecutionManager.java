@@ -206,6 +206,7 @@ public final class ExecutionManager {
                 || executor.isDead()
                 || target.isDead()
                 || knockoutManager.isKnocked(executor)
+                || executor.isInsideVehicle() || !executor.getPassengers().isEmpty()
                 || knockoutManager.interactionBusy(executor) || knockoutManager.interactionBusy(target)
                 || !knockoutManager.isKnocked(target)
                 || knockoutManager.isDeathInProgress(target)
@@ -276,6 +277,7 @@ public final class ExecutionManager {
                 || !knockoutManager.isKnocked(target)
                 || knockoutManager.isDeathInProgress(target)
                 || knockoutManager.isKnocked(executor)
+                || executor.isInsideVehicle() || !executor.getPassengers().isEmpty()
                 || knockoutManager.interactionBusy(executor) || knockoutManager.interactionBusy(target)
                 || !target.getWorld().equals(executor.getWorld())) {
             return false;

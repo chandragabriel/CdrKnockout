@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.1.0-RC3 — Production Qualification**
+Versi saat ini: **v1.1.0-RC4 — Carry Compatibility**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -188,7 +188,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.1.0-RC3.jar
+target/CdrKnockout-1.1.0-RC4.jar
 ```
 
 ## Deployment note
@@ -214,3 +214,7 @@ See [recovery procedure and limitations](docs/RECOVERY-RC2.md). Unresolved loot 
 ## RC3 qualification
 
 CI verifies regression and injected transaction failure cases, with test evidence artifacts. Live Paper/third-party/crash/load tests remain a separate release gate; [qualification checklist](docs/PRODUCTION-QUALIFICATION.md). No Stable claim until live evidence exists.
+
+## External carry contract
+
+PlayerCarry 1.5-vephilim uses the optional Bukkit service capability `isExternalCarryAllowed(Player)`; see [contract](docs/CARRY-COMPATIBILITY.md). Versions need not match; restart after JAR replacement. RC4 also blocks unauthorized player-to-player mounts at the event boundary. Live combined-plugin qualification remains pending.

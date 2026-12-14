@@ -2,6 +2,13 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.1.0-RC4] - 2026-12-14
+
+- Stable optional API capability for external player carry; checks persisted/active KO, death, revive/execution/self-revive and interaction locks.
+- Native mount guard reserves KO carries for the validated internal attachment; normal player carries remain possible.
+- Detach player-to-player attachments on KO/recovery; mounted or carrying actors cannot channel revive/execution.
+- No schema change or hard dependency on PlayerCarry. Joint live qualification pending.
+
 ## [1.1.0-RC3] - 2026-12-14
 
 - Extracted the live loot transaction ordering into a fault-injectable coordinator and added failure-stage tests.
