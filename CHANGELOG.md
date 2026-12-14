@@ -2,6 +2,14 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.1.0-RC3] - 2026-12-14
+
+- Extracted the live loot transaction ordering into a fault-injectable coordinator and added failure-stage tests.
+- Verified recovery anchor follows actual post-teleport location; dead players cannot enter recovery.
+- Carry checks exclusive passenger count and same-world movement.
+- CI publishes test evidence and rejects missing/skipped qualification tests. Doctor explicitly distinguishes operational checks from live certification.
+- Schema 4 unchanged; Java HUD optional. Live integration, process-kill and performance gates remain pending.
+
 ## [1.1.0-RC2] - 2026-12-14
 
 - Durable pre-transfer intent journal with exact affected item snapshots, explicit player save requests and pending-review lock across restarts.

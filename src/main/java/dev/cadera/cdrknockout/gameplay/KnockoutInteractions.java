@@ -305,7 +305,8 @@ public final class KnockoutInteractions implements Listener {
             if (!enabled("carry") || !actorValid(actor) || !targetValid(target)
                     || !permission(actor, "carry") || actor.isSneaking()
                     || !actor.getWorld().equals(target.getWorld()) || !actor.equals(target.getVehicle())
-                    || !regions.allowed(actor.getLocation()) || !regions.allowed(target.getLocation())) {
+                    || !regions.allowed(actor.getLocation()) || !regions.allowed(target.getLocation())
+                    || actor.getPassengers().size() != 1) {
                 release(carry);
                 continue;
             }
@@ -448,46 +449,36 @@ public final class KnockoutInteractions implements Listener {
                 after[i].setAmount(second[i]);
             }
         }
-        ItemStack remainder = moved == actual.getAmount() ? null : actual.clone();
+        final ItemStack remainder = moved == actual.getAmount() ? null : actual.clone();
         if (remainder != null) remainder.setAmount(actual.getAmount() - moved);
-        // Write a durable intent record BEFORE touching either inventory.
-        // A pending record on startup blocks all subsequent looting; never auto-replay.
-        try {
-            journal.prepare(evidence(search, slot, expected, remainder, before, after));
-        } catch (java.io.IOException | RuntimeException failure) {
-            latchFault(search, slot, failure);
-            return;
-        }
-        try {
-            // Debit before credit; verify both writes. Never credit the GUI representation.
-            target.getInventory().setItem(slot, remainder);
-            if (!sameItem(target.getInventory().getItem(slot), remainder)) throw new IllegalStateException("source debit mismatch");
-            actor.getInventory().setStorageContents(after);
-            if (!sameStorage(actor.getInventory().getStorageContents(), after)
-                    || !sameItem(target.getInventory().getItem(slot), remainder)) throw new IllegalStateException("transfer readback mismatch");
-        } catch (RuntimeException failure) {
-            lootFault = true; // fail closed until restart and operator inspection
-            try {
-                // Only restore source after the destination has been verified restored.
+        LootTransaction.Result result = LootTransaction.run(new LootTransaction.Steps() {
+            @Override public void prepare() throws java.io.IOException {
+                journal.prepare(evidence(search, slot, expected, remainder, before, after));
+            }
+            @Override public void debit() {
+                target.getInventory().setItem(slot, remainder);
+                if (!sameItem(target.getInventory().getItem(slot), remainder)) throw new IllegalStateException("source debit mismatch");
+            }
+            @Override public void credit() {
+                actor.getInventory().setStorageContents(after);
+                if (!sameStorage(actor.getInventory().getStorageContents(), after)
+                        || !sameItem(target.getInventory().getItem(slot), remainder)) throw new IllegalStateException("transfer readback mismatch");
+            }
+            @Override public void rollbackCredit() {
                 actor.getInventory().setStorageContents(before);
                 if (!sameStorage(actor.getInventory().getStorageContents(), before)) throw new IllegalStateException("rollback destination mismatch");
+            }
+            @Override public void rollbackDebit() {
                 target.getInventory().setItem(slot, expected.clone());
                 if (!sameItem(target.getInventory().getItem(slot), expected)) throw new IllegalStateException("rollback source mismatch");
-            } catch (RuntimeException rollback) {
-                failure.addSuppressed(rollback);
             }
-            latchFault(search, slot, failure);
-            return;
-        }
-        try {
-            // Request both player saves before retiring the pending record.
-            // These are independent server saves, not an atomic two-player commit.
-            target.saveData();
-            actor.saveData();
-            journal.complete();
-        } catch (java.io.IOException | RuntimeException failure) {
-            // The in-memory transfer has completed; do not blindly reverse a partially saved transfer.
-            latchFault(search, slot, failure);
+            @Override public void saveSource() { target.saveData(); }
+            @Override public void saveDestination() { actor.saveData(); }
+            @Override public void complete() throws java.io.IOException { journal.complete(); }
+        });
+        if (!result.success()) {
+            plugin.getLogger().severe("LOOT_PHASE_FAILURE " + result.phase());
+            latchFault(search, slot, result.failure());
             return;
         }
         if (flag("looting.audit-log", true)) {
@@ -554,7 +545,8 @@ public final class KnockoutInteractions implements Listener {
         Location from = event.getFrom(), to = event.getTo();
         if (from.getBlockX() == to.getBlockX() && from.getBlockY() == to.getBlockY() && from.getBlockZ() == to.getBlockZ()
                 && from.getWorld().equals(to.getWorld())) return;
-        if (!regions.allowed(to) || !regions.allowed(to.clone().add(0, 1, 0))
+        if (to.getWorld() == null || !to.getWorld().equals(from.getWorld())
+                || !regions.allowed(to) || !regions.allowed(to.clone().add(0, 1, 0))
                 || !to.getWorld().getWorldBorder().isInside(to)) event.setCancelled(true);
     }
 

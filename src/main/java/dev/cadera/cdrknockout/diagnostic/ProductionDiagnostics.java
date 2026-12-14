@@ -86,6 +86,7 @@ public final class ProductionDiagnostics {
             checks.add(ok("Interactions", "carry=" + interactions.carryCount() + ", search=" + interactions.searchCount()
                     + ", ticker=" + (interactions.tickerActive() ? "ACTIVE" : "IDLE")));
         }
+        checks.add(warn("Live qualification", "NOT CERTIFIED by doctor; verify staging checklist and crash/load evidence"));
         validateConfiguration(checks);
 
         checks.add(ok(

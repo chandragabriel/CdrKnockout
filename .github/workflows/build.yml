@@ -23,25 +23,39 @@ jobs:
       - name: Verify build
         run: mvn -B clean verify
 
+      - name: Verify qualification evidence
+        run: python3 tools/verify_qualification.py target/surefire-reports target/qualification.json
+
+      - name: Upload qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CdrKnockout-1.1.0-RC3-Qualification
+          path: |
+            target/surefire-reports/
+            target/qualification.json
+            docs/PRODUCTION-QUALIFICATION.md
+          if-no-files-found: error
+
       - name: Validate release jar
         shell: bash
         run: |
-          test -f target/CdrKnockout-1.1.0-RC2.jar
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'dev/cadera/cdrknockout/CdrKnockoutPlugin.class'
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'dev/cadera/cdrknockout/platform/PoseEngine.class'
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'dev/cadera/cdrknockout/diagnostic/ProductionDiagnostics.class'
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'dev/cadera/cdrknockout/license/LicenseGuard.class'
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'dev/cadera/cdrknockout/util/ConfigSync.class'
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'dev/cadera/cdrknockout/gameplay/KnockoutInteractions.class'
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'dev/cadera/cdrknockout/gameplay/LootRecoveryJournal.class'
-          jar tf target/CdrKnockout-1.1.0-RC2.jar | grep -F 'license-template.txt'
-          unzip -p target/CdrKnockout-1.1.0-RC2.jar plugin.yml | grep -F "version: '1.1.0-RC2'"
+          test -f target/CdrKnockout-1.1.0-RC3.jar
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'dev/cadera/cdrknockout/CdrKnockoutPlugin.class'
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'dev/cadera/cdrknockout/platform/PoseEngine.class'
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'dev/cadera/cdrknockout/diagnostic/ProductionDiagnostics.class'
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'dev/cadera/cdrknockout/license/LicenseGuard.class'
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'dev/cadera/cdrknockout/util/ConfigSync.class'
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'dev/cadera/cdrknockout/gameplay/KnockoutInteractions.class'
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'dev/cadera/cdrknockout/gameplay/LootRecoveryJournal.class'
+          jar tf target/CdrKnockout-1.1.0-RC3.jar | grep -F 'license-template.txt'
+          unzip -p target/CdrKnockout-1.1.0-RC3.jar plugin.yml | grep -F "version: '1.1.0-RC3'"
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: CdrKnockout-1.1.0-RC2
-          path: target/CdrKnockout-1.1.0-RC2.jar
+          name: CdrKnockout-1.1.0-RC3
+          path: target/CdrKnockout-1.1.0-RC3.jar
           if-no-files-found: error
 
       - name: Generate and verify revive HUD resource packs
@@ -50,7 +64,7 @@ jobs:
       - name: Upload HUD resource packs
         uses: actions/upload-artifact@v4
         with:
-          name: CdrKnockout-1.1.0-RC2-HUD-Packs
+          name: CdrKnockout-1.1.0-RC3-HUD-Packs
           path: |
             target/hud-packs/CdrKnockout-HUD-Java.zip
           if-no-files-found: error

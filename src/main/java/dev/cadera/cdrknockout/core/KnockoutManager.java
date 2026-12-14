@@ -207,7 +207,7 @@ public final class KnockoutManager {
     }
 
     public boolean recoverPlayer(Player player) {
-        if (player == null || !player.isOnline() || isKnocked(player) || !persistence.enabled()) {
+        if (player == null || !player.isOnline() || player.isDead() || isKnocked(player) || !persistence.enabled()) {
             return false;
         }
 
@@ -237,7 +237,10 @@ public final class KnockoutManager {
         deathInProgress.remove(player.getUniqueId());
 
         if (plugin.getConfig().getBoolean("stability.persistence.restore-anchor-on-join", true)) {
+            // Respect cancellation or redirection by protection plugins. Never lock a
+            // recovered player to a destination that the actual teleport did not reach.
             safeTeleport(player, anchor);
+            session.updateAnchor(player.getLocation());
         } else {
             session.updateAnchor(player.getLocation());
         }

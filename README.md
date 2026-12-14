@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.1.0-RC2 — Performance & Recovery**
+Versi saat ini: **v1.1.0-RC3 — Production Qualification**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -188,7 +188,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.1.0-RC2.jar
+target/CdrKnockout-1.1.0-RC3.jar
 ```
 
 ## Deployment note
@@ -210,3 +210,7 @@ See [security hardening](docs/SECURITY-RC1.md). RC1 is a test candidate, not pro
 ## RC2 performance and recovery
 
 See [recovery procedure and limitations](docs/RECOVERY-RC2.md). Unresolved loot journals block looting across restarts; no automatic replay. Passive channel scans are limited to active KO targets and nearby players. RC2 remains a release candidate.
+
+## RC3 qualification
+
+CI verifies regression and injected transaction failure cases, with test evidence artifacts. Live Paper/third-party/crash/load tests remain a separate release gate; [qualification checklist](docs/PRODUCTION-QUALIFICATION.md). No Stable claim until live evidence exists.
