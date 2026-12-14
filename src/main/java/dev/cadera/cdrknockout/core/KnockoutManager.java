@@ -2,6 +2,8 @@ package dev.cadera.cdrknockout.core;
 
 import dev.cadera.cdrknockout.CdrKnockoutPlugin;
 import dev.cadera.cdrknockout.platform.PoseEngine;
+import dev.cadera.cdrknockout.gameplay.SelfReviveManager;
+import dev.cadera.cdrknockout.execution.ExecutionManager;
 import dev.cadera.cdrknockout.revive.ReviveManager;
 import dev.cadera.cdrknockout.util.Messages;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -40,6 +42,8 @@ public final class KnockoutManager {
     private final Set<UUID> deathInProgress = new HashSet<>();
     private final Set<UUID> internalTeleports = new HashSet<>();
     private ReviveManager reviveManager;
+    private SelfReviveManager selfReviveManager;
+    private ExecutionManager executionManager;
     private BukkitTask ticker;
 
     public KnockoutManager(
@@ -56,6 +60,20 @@ public final class KnockoutManager {
 
     public void setReviveManager(ReviveManager reviveManager) {
         this.reviveManager = reviveManager;
+    }
+
+    public void setChannelDisplayManagers(SelfReviveManager selfReviveManager, ExecutionManager executionManager) {
+        this.selfReviveManager = selfReviveManager;
+        this.executionManager = executionManager;
+    }
+
+    private boolean hasChannelDisplay(Player player) {
+        return (reviveManager != null && reviveManager.isTargetBeingRevived(player)
+                && plugin.getConfig().getBoolean("revive.display.actionbar.enabled", true))
+                || (selfReviveManager != null && selfReviveManager.isSelfReviving(player)
+                && plugin.getConfig().getBoolean("gameplay.self-revive.actionbar.enabled", true))
+                || (executionManager != null && executionManager.isTargetBeingExecuted(player)
+                && plugin.getConfig().getBoolean("execution.display.actionbar.enabled", true));
     }
 
     public void start() {
@@ -152,7 +170,7 @@ public final class KnockoutManager {
         if (anchor == null) {
             persistence.remove(player.getUniqueId());
             persistence.flushNow();
-            player.sendMessage(messages.format("recovery-cleared-missing-world"));
+            messages.sendLifecycle(player, "recovery-cleared-missing-world");
             plugin.getLogger().warning("Cleared persisted knockout for " + player.getName()
                     + " because recovery world '" + stored.worldName() + "' is unavailable.");
             return false;
@@ -179,17 +197,17 @@ public final class KnockoutManager {
         persistence.flushNow();
 
         if (session.expiresAtMillis() != Long.MAX_VALUE && now >= session.expiresAtMillis()) {
-            player.sendMessage(messages.format("recovery-expired"));
+            messages.sendLifecycle(player, "recovery-expired");
             plugin.getServer().getScheduler().runTask(plugin,
                     () -> queueRealDeath(player, "player-bleedout", "RECOVERY_EXPIRED"));
         } else {
-            player.sendMessage(messages.format(
+            messages.sendLifecycle(player,
                     "recovery-restored",
                     "%time%",
                     session.remainingSeconds(now) == Long.MAX_VALUE
                             ? "∞"
                             : Long.toString(session.remainingSeconds(now))
-            ));
+            );
         }
 
         debug("Recovered persisted knockout: " + player.getName()
@@ -286,7 +304,7 @@ public final class KnockoutManager {
             String subtitle = messages.color(plugin.getConfig().getString("knockout.display.title.subtitle", "&7Wait for help..."));
             player.sendTitle(title, subtitle, 5, 35, 10);
         }
-        player.sendMessage(messages.format("player-knocked"));
+        messages.sendLifecycle(player, "player-knocked");
 
         debug("Knockout: " + player.getName() + " cause=" + (cause == null ? "MANUAL" : cause.name()));
         return true;
@@ -311,7 +329,8 @@ public final class KnockoutManager {
                 long remaining = session.reduceRemainingMillis(seconds * 1000L, System.currentTimeMillis());
                 persistence.track(session);
 
-                if (plugin.getConfig().getBoolean("knockout.bleedout.downed-damage.display-penalty-actionbar", true)) {
+                if (!hasChannelDisplay(player)
+                        && plugin.getConfig().getBoolean("knockout.bleedout.downed-damage.display-penalty-actionbar", true)) {
                     String text = plugin.getConfig().getString(
                             "knockout.bleedout.downed-damage.penalty-actionbar",
                             "&4-%seconds%s &7bleedout &8| &c%time%s left"
@@ -360,7 +379,7 @@ public final class KnockoutManager {
         if (resistanceSeconds > 0) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, resistanceSeconds * 20, 1, false, false, true));
         }
-        player.sendMessage(messages.format("player-revived"));
+        messages.sendLifecycle(player, "player-revived");
         debug("Revived: " + player.getName());
         return true;
     }
@@ -412,7 +431,7 @@ public final class KnockoutManager {
         persistence.flushNow();
 
         if (messageKey != null && !messageKey.isBlank()) {
-            player.sendMessage(messages.format(messageKey));
+            messages.sendLifecycle(player, messageKey);
         }
         debug("Real death pass-through: " + player.getName() + " reason=" + reason);
 
@@ -611,8 +630,13 @@ public final class KnockoutManager {
             long remaining = session.remainingSeconds(now);
             processBleedoutFeedback(player, session, remaining, now);
 
+            if (hasChannelDisplay(player)) {
+                // Refresh the countdown immediately when a channel ends, even with infinite bleedout.
+                session.invalidateDisplay();
+                continue;
+            }
+
             if (plugin.getConfig().getBoolean("knockout.display.actionbar.enabled", true)
-                    && (reviveManager == null || !reviveManager.isTargetBeingRevived(player))
                     && session.shouldRefreshDisplay(remaining)) {
                 String text = plugin.getConfig().getString(
                         "knockout.display.actionbar.text",
@@ -667,8 +691,8 @@ public final class KnockoutManager {
     }
 
     private void sendBleedoutWarning(Player player, int seconds) {
-        if (plugin.getConfig().getBoolean("knockout.bleedout.warnings.chat-enabled", true)) {
-            player.sendMessage(messages.format("bleedout-warning", "%time%", Integer.toString(seconds)));
+        if (plugin.getConfig().getBoolean("knockout.bleedout.warnings.chat-enabled", false)) {
+            messages.sendLifecycle(player, "bleedout-warning", "%time%", Integer.toString(seconds));
         }
 
         if (plugin.getConfig().getBoolean("knockout.bleedout.warnings.title.enabled", true)) {

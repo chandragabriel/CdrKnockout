@@ -156,6 +156,10 @@ public final class KnockoutSession {
         return false;
     }
 
+    public void invalidateDisplay() {
+        lastDisplayedSecond = Long.MIN_VALUE;
+    }
+
     public boolean shouldRefreshDisplay(long remainingSeconds) {
         if (lastDisplayedSecond == remainingSeconds) {
             return false;

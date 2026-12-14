@@ -2,6 +2,13 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.0.4] - 2026-12-14
+
+- Silent automatic knockout, revive, self-revive, execution and recovery chat by default, including on existing configs.
+- Minimal REVIVE + green/gray progress bar for both revive types; custom templates remain opt-in.
+- Prevent bleedout actionbar updates from overwriting active channel progress and refresh the countdown when the channel ends.
+- Preserve gameplay mechanics, command/error feedback, titles, sounds, and normal death handling.
+
 ## [1.0.1] - 2026-09-23
 
 ### License integrity

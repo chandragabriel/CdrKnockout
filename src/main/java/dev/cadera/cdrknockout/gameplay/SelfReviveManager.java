@@ -215,7 +215,7 @@ public final class SelfReviveManager implements Listener {
         double duration = Math.max(0.5D, plugin.getConfig().getDouble("gameplay.self-revive.duration-seconds", 10.0D));
         SelfReviveSession session = new SelfReviveSession(now, now + Math.max(1L, Math.round(duration * 1000.0D)), requiredMaterial());
         sessions.put(player.getUniqueId(), session);
-        player.sendMessage(messages.format("self-revive-start"));
+        messages.sendLifecycle(player, "self-revive-start");
         sendProgress(player, session, now);
         return true;
     }
@@ -259,7 +259,7 @@ public final class SelfReviveManager implements Listener {
             cooldownUntil.put(uuid, System.currentTimeMillis() + cooldownSeconds * 1000L);
         }
         statistics.recordSelfRevive(player);
-        player.sendMessage(messages.format("self-revive-success"));
+        messages.sendLifecycle(player, "self-revive-success");
         player.sendActionBar(LEGACY.deserialize(plugin.getConfig().getString(
                 "gameplay.self-revive.actionbar.success",
                 "&a&lSELF REVIVE SUCCESS"
@@ -276,7 +276,7 @@ public final class SelfReviveManager implements Listener {
         long delay = Math.max(0L, plugin.getConfig().getLong("gameplay.self-revive.restart-delay-ms", 1500L));
         retryBlockedUntil.put(player.getUniqueId(), System.currentTimeMillis() + delay);
         if (notify && player.isOnline() && knockoutManager.isKnocked(player)) {
-            player.sendMessage(messages.format("self-revive-cancelled"));
+            messages.sendLifecycle(player, "self-revive-cancelled");
             player.sendActionBar(LEGACY.deserialize(plugin.getConfig().getString(
                     "gameplay.self-revive.actionbar.cancelled",
                     "&c&lSELF REVIVE INTERRUPTED"
@@ -303,7 +303,12 @@ public final class SelfReviveManager implements Listener {
         int percent = (int) Math.floor(progress * 100.0D);
         int segments = Math.max(5, plugin.getConfig().getInt("gameplay.self-revive.actionbar.bar-segments", 10));
         int filled = Math.max(0, Math.min(segments, (int) Math.floor(progress * segments)));
-        String bar = "&e" + "█".repeat(filled) + "&7" + "█".repeat(segments - filled);
+        boolean simple = plugin.getConfig().getBoolean("revive.display.actionbar.simple", true);
+        String bar = (simple ? "&a" : "&e") + "█".repeat(filled) + "&7" + "█".repeat(segments - filled);
+        if (simple) {
+            player.sendActionBar(LEGACY.deserialize("&a&lREVIVE &r" + bar));
+            return;
+        }
         String text = plugin.getConfig().getString(
                 "gameplay.self-revive.actionbar.progress",
                 "&e✚ SELF REVIVING &8| %bar% &f%percent%%%"

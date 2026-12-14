@@ -258,8 +258,8 @@ public final class ReviveManager {
         targetByReviver.put(reviver.getUniqueId(), target.getUniqueId());
         lastRequirementNotice.remove(reviver.getUniqueId());
 
-        reviver.sendMessage(messages.format("revive-start-reviver", "%target%", target.getName()));
-        target.sendMessage(messages.format("revive-start-target", "%reviver%", reviver.getName()));
+        messages.sendLifecycle(reviver, "revive-start-reviver", "%target%", target.getName());
+        messages.sendLifecycle(target, "revive-start-target", "%reviver%", reviver.getName());
         sendProgress(session, target, reviver, now);
         debug("Revive started: " + reviver.getName() + " -> " + target.getName()
                 + " requirements=" + session.selectedRequirements());
@@ -328,7 +328,7 @@ public final class ReviveManager {
             return;
         }
 
-        reviver.sendMessage(messages.format("revive-success-reviver", "%target%", target.getName()));
+        messages.sendLifecycle(reviver, "revive-success-reviver", "%target%", target.getName());
         sendConfiguredActionBar(reviver, "revive.display.actionbar.success-reviver", "&a&lREVIVE SUCCESS");
         sendConfiguredActionBar(target, "revive.display.actionbar.success-target", "&a&lREVIVED");
         debug("Revive completed: " + reviver.getName() + " -> " + target.getName()
@@ -362,11 +362,11 @@ public final class ReviveManager {
         Player reviver = plugin.getServer().getPlayer(session.reviverId());
         if (notify) {
             if (reviver != null && reviver.isOnline()) {
-                reviver.sendMessage(messages.format("revive-cancelled-reviver"));
+                messages.sendLifecycle(reviver, "revive-cancelled-reviver");
                 sendConfiguredActionBar(reviver, "revive.display.actionbar.cancelled", "&c&lREVIVE INTERRUPTED");
             }
             if (target != null && target.isOnline() && knockoutManager.isKnocked(target)) {
-                target.sendMessage(messages.format("revive-cancelled-target"));
+                messages.sendLifecycle(target, "revive-cancelled-target");
             }
         }
         debug("Revive cancelled: target=" + session.targetId() + " reviver=" + session.reviverId());
@@ -395,6 +395,13 @@ public final class ReviveManager {
         int segments = Math.max(5, plugin.getConfig().getInt("revive.display.actionbar.bar-segments", 10));
         int filled = Math.max(0, Math.min(segments, (int) Math.floor(progress * segments)));
         String bar = "&a" + "█".repeat(filled) + "&7" + "█".repeat(segments - filled);
+
+        if (plugin.getConfig().getBoolean("revive.display.actionbar.simple", true)) {
+            Component display = LEGACY.deserialize("&a&lREVIVE &r" + bar);
+            reviver.sendActionBar(display);
+            target.sendActionBar(display);
+            return;
+        }
 
         String reviverText = plugin.getConfig().getString(
                 "revive.display.actionbar.reviver-text",

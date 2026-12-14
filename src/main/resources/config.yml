@@ -1,4 +1,4 @@
-# CdrKnockout v1.0.2 — Production Stable
+# CdrKnockout v1.0.4 — Clean Revive UI
 # Paper 1.21.11 + Java 21
 
 config-version: 1
@@ -84,6 +84,8 @@ knockout:
         - cko
 
   display:
+    # Automatic knockout/revive/execution notices; command and requirement errors remain visible.
+    chat-enabled: false
     actionbar:
       enabled: true
       text: '&c&lKNOCKED &8| &fBleedout: &c%time%s'
@@ -97,7 +99,7 @@ knockout:
     warnings:
       enabled: true
       thresholds-seconds: [30, 10, 5]
-      chat-enabled: true
+      chat-enabled: false
       title:
         enabled: true
         title: '&c&lBLEEDING OUT'
@@ -206,7 +208,10 @@ revive:
   display:
     actionbar:
       enabled: true
+      # Applies to both normal revive and self-revive, including existing configs.
+      simple: true
       bar-segments: 10
+      # Custom templates below are used only when simple is false.
       reviver-text: '&a✚ REVIVING &f%target% &8| %bar% &f%percent%%%'
       target-text: '&a✚ &f%reviver% &ais reviving you &8| %bar% &f%percent%%%'
       success-reviver: '&a&lREVIVE SUCCESS'

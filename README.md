@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.0.2 — Production Stable**
+Versi saat ini: **v1.0.4 — Clean Revive UI**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -91,6 +91,14 @@ Interval pengecekan runtime default 100 ticks dan dapat diubah melalui `producti
 
 Sistem ini adalah local integrity/tamper guard, bukan online activation/DRM server.
 
+## Clean Revive UI (v1.0.4)
+
+- Automatic knockout, bleedout, recovery, revive, self-revive, and execution lifecycle chat is disabled by default.
+- Revive and self-revive actionbars show only `REVIVE` and the green/gray progress bar. The old custom templates are available by setting `revive.display.actionbar.simple: false`.
+- The bleedout countdown remains visible while waiting; active channel progress takes priority.
+- To opt back into lifecycle chat, set `knockout.display.chat-enabled: true` (and `knockout.bleedout.warnings.chat-enabled: true` for bleedout warnings).
+- Command replies, requirement errors, distress messages, actual death announcements, titles and sounds retain their existing behavior. Existing config files are not overwritten.
+
 ## Default revive
 
 ```text
@@ -168,7 +176,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.0.2.jar
+target/CdrKnockout-1.0.4.jar
 ```
 
 ## Deployment note

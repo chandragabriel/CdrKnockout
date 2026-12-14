@@ -118,6 +118,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
                 statisticsManager,
                 messages
         );
+        knockoutManager.setChannelDisplayManagers(selfReviveManager, executionManager);
         getServer().getPluginManager().registerEvents(selfReviveManager, this);
         selfReviveManager.start();
 

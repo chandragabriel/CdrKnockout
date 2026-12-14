@@ -2,6 +2,7 @@ package dev.cadera.cdrknockout.util;
 
 import dev.cadera.cdrknockout.CdrKnockoutPlugin;
 import org.bukkit.ChatColor;
+import org.bukkit.entity.Player;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -34,6 +35,17 @@ public final class Messages {
             }
         } catch (Exception exception) {
             plugin.getLogger().warning("Unable to load default messages: " + exception.getMessage());
+        }
+    }
+
+    // Automatic gameplay notices are silent by default, even with an older messages.yml.
+    public void sendLifecycle(Player player, String key, String... replacements) {
+        if (!plugin.getConfig().getBoolean("knockout.display.chat-enabled", false)) {
+            return;
+        }
+        String message = format(key, replacements);
+        if (!message.isBlank()) {
+            player.sendMessage(message);
         }
     }
 

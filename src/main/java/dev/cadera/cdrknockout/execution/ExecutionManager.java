@@ -258,8 +258,8 @@ public final class ExecutionManager {
         }
 
         reviveManager.cancelTarget(target, false);
-        executor.sendMessage(messages.format("execution-start-executor", "%target%", target.getName()));
-        target.sendMessage(messages.format("execution-start-target", "%executor%", executor.getName()));
+        messages.sendLifecycle(executor, "execution-start-executor", "%target%", target.getName());
+        messages.sendLifecycle(target, "execution-start-target", "%executor%", executor.getName());
         sendProgress(session, target, executor, now);
         debug("Execution started: " + executor.getName() + " -> " + target.getName());
     }
@@ -324,8 +324,8 @@ public final class ExecutionManager {
             return;
         }
 
-        executor.sendMessage(messages.format("execution-success-executor", "%target%", target.getName()));
-        target.sendMessage(messages.format("execution-success-target", "%executor%", executor.getName()));
+        messages.sendLifecycle(executor, "execution-success-executor", "%target%", target.getName());
+        messages.sendLifecycle(target, "execution-success-target", "%executor%", executor.getName());
         sendConfiguredActionBar(executor, "execution.display.actionbar.success-executor", "&4&lEXECUTION COMPLETE");
         sendConfiguredActionBar(target, "execution.display.actionbar.success-target", "&4&lEXECUTED");
 
@@ -350,11 +350,11 @@ public final class ExecutionManager {
 
         if (notify) {
             if (executor != null && executor.isOnline()) {
-                executor.sendMessage(messages.format("execution-cancelled-executor"));
+                messages.sendLifecycle(executor, "execution-cancelled-executor");
                 sendConfiguredActionBar(executor, "execution.display.actionbar.cancelled", "&c&lEXECUTION INTERRUPTED");
             }
             if (target != null && target.isOnline() && knockoutManager.isKnocked(target)) {
-                target.sendMessage(messages.format("execution-cancelled-target"));
+                messages.sendLifecycle(target, "execution-cancelled-target");
             }
         }
 
