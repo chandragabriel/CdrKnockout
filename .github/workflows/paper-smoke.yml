@@ -1,0 +1,56 @@
+name: Paper runtime smoke (isolated RC3)
+
+on:
+  workflow_dispatch:
+    inputs:
+      accept_minecraft_eula:
+        description: "I accept https://www.minecraft.net/eula for this disposable test server"
+        type: boolean
+        required: true
+        default: false
+      paper_build:
+        description: "Paper 1.21.11 stable build ID; blank selects latest stable"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Require EULA acceptance
+        env:
+          ACCEPTED: ${{ inputs.accept_minecraft_eula }}
+        run: test "$ACCEPTED" = true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch exact qualified RC3 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: CdrKnockout-1.1.0-RC3
+          run-id: '49308449868'
+          github-token: ${{ github.token }}
+          path: target/candidate
+      - name: Fetch and verify Paper
+        env:
+          PAPER_BUILD: ${{ inputs.paper_build }}
+        run: python3 tools/fetch_smoke_paper.py target/paper.jar target/paper-selection.json
+      - name: Execute isolated runtime qualification
+        run: python3 tools/paper_smoke.py --paper target/paper.jar --plugin target/candidate/CdrKnockout-1.1.0-RC3.jar --workdir target/paper-smoke --accept-eula
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CdrKnockout-RC3-Paper-Smoke-${{ github.run_id }}
+          path: |
+            target/paper-selection.json
+            target/paper-smoke/evidence/
+          if-no-files-found: warn
