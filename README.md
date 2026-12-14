@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.0.5 — Vertical Revive HUD**
+Versi saat ini: **v1.0.6 — Automatic Config Sync**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -93,7 +93,11 @@ Sistem ini adalah local integrity/tamper guard, bukan online activation/DRM serv
 
 ## Vertical Revive HUD (v1.0.5)
 
-Two-line REVIVE + 20-stage progress art at the actionbar position, with separate Java and experimental Bedrock resource packs. Install the matching pack before enabling its platform flag. Unconfigured/unknown clients use the ordinary one-line actionbar by default. See [installation and acceptance tests](docs/REVIVE-HUD.md).
+Two-line REVIVE + 20-segment progress art at the actionbar position. Custom HUD is Java-only as of v1.0.6; Bedrock uses the ordinary actionbar. Install the Java pack before enabling its flag. See [installation and acceptance tests](docs/REVIVE-HUD.md).
+
+## Automatic config sync (v1.0.6)
+
+Startup and `/cdrko reload` add missing keys to config.yml and messages.yml without overwriting existing settings, lists, or translations. The reserved config-version advances to 2. Changed existing files are backed up under `config-backups/` before writes; malformed YAML, future schema versions and conflicting section types fail closed. An unchanged config is not rewritten. See [config sync](docs/CONFIG-SYNC.md).
 
 ## Clean Revive UI (v1.0.4)
 
@@ -180,7 +184,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.0.5.jar
+target/CdrKnockout-1.0.6.jar
 ```
 
 ## Deployment note

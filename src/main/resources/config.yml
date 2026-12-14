@@ -1,7 +1,7 @@
-# CdrKnockout v1.0.5 — Vertical Revive HUD
+# CdrKnockout v1.0.6 — Automatic Config Sync
 # Paper 1.21.11 + Java 21
 
-config-version: 1
+config-version: 2
 debug: false
 
 # Production hardening and operator diagnostics.
@@ -210,10 +210,9 @@ revive:
       enabled: true
       # Applies to both normal revive and self-revive, including existing configs.
       simple: true
-      # Enable only after the matching resource pack is distributed to all affected clients.
+      # Java Edition only. Enable after distributing the resource pack.
       custom-hud:
         java-enabled: false
-        bedrock-enabled: false
         # Only on a known Java-only server without Geyser/Floodgate detection.
         allow-unknown-java: false
       bar-segments: 10

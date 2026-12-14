@@ -26,6 +26,7 @@ import dev.cadera.cdrknockout.platform.PoseEngine;
 import dev.cadera.cdrknockout.revive.ReviveManager;
 import dev.cadera.cdrknockout.revive.ReviveHud;
 import dev.cadera.cdrknockout.util.Messages;
+import dev.cadera.cdrknockout.util.ConfigSync;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -58,7 +59,8 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
         licenseGuard = new LicenseGuard(this);
         licenseGuard.initializeOrThrow();
 
-        saveDefaultConfig();
+        ConfigSync.sync(this);
+        reloadConfig();
         licenseGuard.startMonitoring();
 
         messages = new Messages(this);
@@ -211,6 +213,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
     }
 
     public void reloadRuntimeConfig() {
+        ConfigSync.sync(this);
         reloadConfig();
         messages.reload();
         if (platformResolver != null) {

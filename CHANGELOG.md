@@ -2,6 +2,13 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.0.6] - 2026-12-14
+
+- Automatic additive config.yml and messages.yml sync on startup and reload, with backup, strict parsing, schema version 2 and no unnecessary rewrites.
+- Existing values, lists, unknown keys, player data and license are retained; malformed or incompatible YAML is rejected.
+- Custom revive HUD is Java-only; Bedrock marker rendering and Bedrock pack generation removed. Old Bedrock config keys are ignored.
+- Added regression tests for migration and backup behavior.
+
 ## [1.0.5] - 2026-12-14
 
 - Added optional two-line REVIVE bitmap HUD above the hotbar, shared by normal and self revive.

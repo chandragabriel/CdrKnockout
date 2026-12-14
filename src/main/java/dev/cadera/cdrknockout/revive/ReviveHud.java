@@ -9,8 +9,6 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.entity.Player;
 
-import java.util.Locale;
-
 /** Optional resource-pack rendering. The plugin never forces/replaces a server's pack. */
 public final class ReviveHud {
     public static final int STAGES = 20;
@@ -36,16 +34,12 @@ public final class ReviveHud {
 
     public Component render(Player player, double progress, String fallbackBar) {
         boolean javaEnabled = plugin.getConfig().getBoolean(CONFIG + "java-enabled", false);
-        boolean bedrockEnabled = plugin.getConfig().getBoolean(CONFIG + "bedrock-enabled", false);
-        if (javaEnabled || bedrockEnabled) {
+        if (javaEnabled) {
             ClientPlatform platform = platforms.resolve(player);
             int frame = stage(progress);
-            if (platform == ClientPlatform.BEDROCK && bedrockEnabled) {
-                return Component.text(String.format(Locale.ROOT, "CDRKO_REVIVE_%02d", frame));
-            }
-            if (javaEnabled && (platform == ClientPlatform.JAVA
+            if (platform == ClientPlatform.JAVA
                     || (platform == ClientPlatform.UNKNOWN
-                    && plugin.getConfig().getBoolean(CONFIG + "allow-unknown-java", false)))) {
+                    && plugin.getConfig().getBoolean(CONFIG + "allow-unknown-java", false))) {
                 return Component.text(Character.toString(FIRST_GLYPH + frame))
                         .font(FONT).color(NamedTextColor.WHITE);
             }

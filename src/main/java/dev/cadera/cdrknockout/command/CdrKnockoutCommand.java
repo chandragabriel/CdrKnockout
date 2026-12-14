@@ -8,6 +8,7 @@ import dev.cadera.cdrknockout.platform.ClientPlatform;
 import dev.cadera.cdrknockout.platform.ClientPlatformResolver;
 import dev.cadera.cdrknockout.platform.PoseEngine;
 import dev.cadera.cdrknockout.util.Messages;
+import dev.cadera.cdrknockout.util.ConfigSync;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -99,8 +100,12 @@ public final class CdrKnockoutCommand implements CommandExecutor, TabCompleter {
             if (!checkPermission(sender, "cdrknockout.command.reload")) {
                 return true;
             }
-            plugin.reloadRuntimeConfig();
-            sender.sendMessage(messages.format("reload"));
+            try {
+                plugin.reloadRuntimeConfig();
+                sender.sendMessage(messages.format("reload"));
+            } catch (ConfigSync.SyncException exception) {
+                sender.sendMessage(messages.format("reload-failed"));
+            }
             return true;
         }
 

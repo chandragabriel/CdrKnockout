@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build small deterministic Java and experimental Bedrock revive HUD packs.
+"""Build the small deterministic Java revive HUD resource pack.
 No external dependencies or Minecraft assets are needed.
 """
 import json
@@ -88,10 +88,6 @@ def archive(path, entries):
                 json.loads(contents)
 
 
-def marker(stage):
-    return f"CDRKO_REVIVE_{stage:02d}"
-
-
 def build(out):
     out.mkdir(parents=True, exist_ok=True)
     frames = [pixels(i) for i in range(STAGES + 1)]
@@ -113,46 +109,7 @@ def build(out):
     }
     archive(out / "CdrKnockout-HUD-Java.zip", java)
 
-    # The native actionbar factory supplies $actionbar_text. Only our exact stage
-    # markers select custom art; unrelated actionbar text keeps the normal label.
-    tests = [f"($actionbar_text = '{marker(i)}')" for i in range(STAGES + 1)]
-    is_ours = "(" + " or ".join(tests) + ")"
-    controls = [{"actionbar_message": {
-        "type": "label", "anchor_from": "center", "anchor_to": "center",
-        "color": "$tool_tip_text", "enable_profanity_filter": True,
-        "layer": 31, "text": "$actionbar_text", "shadow": True, "localize": False,
-        "alpha": "@hud.anim_actionbar_text_alpha_out",
-        "visible": f"(not {is_ours})"
-    }}]
-    bedrock = {
-        "manifest.json": js({
-            "format_version": 2,
-            "header": {"name": "CdrKnockout Revive HUD", "description": "Experimental Bedrock vertical revive HUD",
-                       "uuid": "a2a20d6a-38a3-4e57-8ec7-1b8dcac7bb05", "version": [1, 0, 5],
-                       "min_engine_version": [1, 21, 0]},
-            "modules": [{"type": "resources", "uuid": "45358630-cc12-4fe7-8da3-f53fdd240b31",
-                         "version": [1, 0, 5]}]
-        })
-    }
-    for i, frame in enumerate(frames):
-        texture = f"textures/ui/cdrknockout/revive_{i:02d}"
-        bedrock[texture + ".png"] = png(W, H, frame)
-        controls.append({f"cdrko_revive_{i:02d}": {
-            "type": "image", "size": [W, H], "anchor_from": "center", "anchor_to": "center",
-            "texture": texture, "layer": 32, "visible": tests[i],
-            "alpha": "@hud.anim_actionbar_text_alpha_out"
-        }})
-    bedrock["ui/hud_screen.json"] = js({
-        "namespace": "hud",
-        "hud_actionbar_text": {
-            "type": "image", "size": ["100%c + 12px", "100%c + 5px"],
-            "offset": [0, "50%-68px"], "texture": "textures/ui/hud_tip_text_background",
-            "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-            "controls": controls
-        }
-    })
-    archive(out / "CdrKnockout-HUD-Bedrock.mcpack", bedrock)
-    print("PASS: Java font atlas, 21 distinct progress stages, Bedrock marker/texture pairs and both ZIPs")
+    print("PASS: Java font atlas, 21 distinct progress stages and verified ZIP")
 
 
 if __name__ == "__main__":
