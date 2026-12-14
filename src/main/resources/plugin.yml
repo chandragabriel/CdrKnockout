@@ -77,3 +77,9 @@ permissions:
     default: true
   cdrknockout.stats.others:
     default: op
+  cdrknockout.carry:
+    description: Allows carrying a knocked player when permission is required.
+    default: op
+  cdrknockout.loot:
+    description: Allows searching a knocked player when permission is required.
+    default: op

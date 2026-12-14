@@ -177,7 +177,7 @@ public final class SelfReviveManager implements Listener {
         if (sessions.containsKey(player.getUniqueId())) {
             return true;
         }
-        if (reviveManager.isTargetBeingRevived(player) || executionManager.isTargetBeingExecuted(player)) {
+        if (knockoutManager.interactionBusy(player) || reviveManager.isTargetBeingRevived(player) || executionManager.isTargetBeingExecuted(player)) {
             if (notifyFailure) {
                 player.sendMessage(messages.format("self-revive-busy"));
             }
@@ -227,7 +227,7 @@ public final class SelfReviveManager implements Listener {
         if (!knockoutManager.isKnocked(player) || knockoutManager.isDeathInProgress(player)) {
             return false;
         }
-        if (reviveManager.isTargetBeingRevived(player) || executionManager.isTargetBeingExecuted(player)) {
+        if (knockoutManager.interactionBusy(player) || reviveManager.isTargetBeingRevived(player) || executionManager.isTargetBeingExecuted(player)) {
             return false;
         }
         ItemStack hand = player.getInventory().getItemInMainHand();

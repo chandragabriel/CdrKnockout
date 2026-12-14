@@ -104,6 +104,7 @@ public final class KnockoutListener implements Listener {
     public void onMove(PlayerMoveEvent event) {
         Player player = event.getPlayer();
         if (!manager.isKnocked(player)
+                || manager.isCarried(player) || manager.isInternalTeleport(player)
                 || !plugin.getConfig().getBoolean("knockout.movement.lock-position", true)
                 || event.getTo() == null) {
             return;

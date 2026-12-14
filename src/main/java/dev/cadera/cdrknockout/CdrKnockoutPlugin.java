@@ -14,6 +14,7 @@ import dev.cadera.cdrknockout.core.KnockoutPersistence;
 import dev.cadera.cdrknockout.diagnostic.ProductionDiagnostics;
 import dev.cadera.cdrknockout.execution.ExecutionManager;
 import dev.cadera.cdrknockout.gameplay.DistressManager;
+import dev.cadera.cdrknockout.gameplay.KnockoutInteractions;
 import dev.cadera.cdrknockout.gameplay.MedicalKitItems;
 import dev.cadera.cdrknockout.gameplay.SelfReviveManager;
 import dev.cadera.cdrknockout.gameplay.StatisticsManager;
@@ -49,6 +50,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
     private StatisticsManager statisticsManager;
     private SelfReviveManager selfReviveManager;
     private DistressManager distressManager;
+    private KnockoutInteractions interactions;
     private MedicalKitItems medicalKitItems;
     private ProductionDiagnostics productionDiagnostics;
 
@@ -126,6 +128,10 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
         knockoutManager.setChannelDisplayManagers(selfReviveManager, executionManager);
         getServer().getPluginManager().registerEvents(selfReviveManager, this);
         selfReviveManager.start();
+        interactions = new KnockoutInteractions(this, knockoutManager, reviveManager, executionManager, selfReviveManager, poseEngine);
+        knockoutManager.setInteractions(interactions);
+        getServer().getPluginManager().registerEvents(interactions, this);
+        interactions.start();
 
         distressManager = new DistressManager(this, knockoutManager, statisticsManager, messages);
 
@@ -175,6 +181,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (interactions != null) interactions.shutdown();
         if (licenseGuard != null) {
             licenseGuard.stopMonitoring();
         }
@@ -214,6 +221,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
 
     public void reloadRuntimeConfig() {
         ConfigSync.sync(this);
+        if (interactions != null) interactions.clear();
         reloadConfig();
         messages.reload();
         if (platformResolver != null) {
@@ -249,6 +257,10 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
         if (productionDiagnostics != null) {
             productionDiagnostics.logReloadReport();
         }
+    }
+
+    public KnockoutInteractions interactions() {
+        return interactions;
     }
 
     public ReviveHud reviveHud() {

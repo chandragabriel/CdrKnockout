@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.0.6 — Automatic Config Sync**
+Versi saat ini: **v1.0.7 — Carry & Looting**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -95,6 +95,10 @@ Sistem ini adalah local integrity/tamper guard, bukan online activation/DRM serv
 
 Two-line REVIVE + 20-segment progress art at the actionbar position. Custom HUD is Java-only as of v1.0.6; Bedrock uses the ordinary actionbar. Install the Java pack before enabling its flag. See [installation and acceptance tests](docs/REVIVE-HUD.md).
 
+## Carry & Looting (v1.0.7)
+
+Right-click a knocked player with an empty main hand to carry; sneak to release. Sneak + right-click with an empty main hand to search inventory (3 seconds by default). Left-click a slot in the search GUI to take as much of that stack as fits; no deposits, shift-click, cursor transfers or item drops. A victim can have only one active interaction. Bleedout continues. Both features are enabled by default and can be independently disabled or permission-gated. See [carry and looting](docs/CARRY-LOOTING.md) before production deployment.
+
 ## Automatic config sync (v1.0.6)
 
 Startup and `/cdrko reload` add missing keys to config.yml and messages.yml without overwriting existing settings, lists, or translations. The reserved config-version advances to 2. Changed existing files are backed up under `config-backups/` before writes; malformed YAML, future schema versions and conflicting section types fail closed. An unchanged config is not rewritten. See [config sync](docs/CONFIG-SYNC.md).
@@ -184,7 +188,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.0.6.jar
+target/CdrKnockout-1.0.7.jar
 ```
 
 ## Deployment note

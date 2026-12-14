@@ -70,6 +70,10 @@ public final class ReviveManager {
         return player != null && sessionsByTarget.containsKey(player.getUniqueId());
     }
 
+    public boolean isRevivingTarget(Player actor, Player target) {
+        return actor != null && target != null && target.getUniqueId().equals(targetByReviver.get(actor.getUniqueId()));
+    }
+
     public boolean isReviver(Player player) {
         return player != null && targetByReviver.containsKey(player.getUniqueId());
     }
@@ -124,7 +128,7 @@ public final class ReviveManager {
         double maxDistance = maxDistance();
         double maxDistanceSquared = maxDistance * maxDistance;
         for (Player target : player.getWorld().getPlayers()) {
-            if (!knockoutManager.isKnocked(target) || sessionsByTarget.containsKey(target.getUniqueId())) {
+            if (!knockoutManager.isKnocked(target) || knockoutManager.interactionBusy(target) || sessionsByTarget.containsKey(target.getUniqueId())) {
                 continue;
             }
             if (executionManager != null && executionManager.isTargetBeingExecuted(target)) {
@@ -181,6 +185,7 @@ public final class ReviveManager {
 
         for (Player target : plugin.getServer().getOnlinePlayers()) {
             if (!knockoutManager.isKnocked(target)
+                    || knockoutManager.interactionBusy(target)
                     || sessionsByTarget.containsKey(target.getUniqueId())
                     || (executionManager != null && executionManager.isTargetBeingExecuted(target))) {
                 continue;
@@ -202,7 +207,7 @@ public final class ReviveManager {
         for (Player candidate : target.getWorld().getPlayers()) {
             if (candidate.getUniqueId().equals(target.getUniqueId())
                     || targetByReviver.containsKey(candidate.getUniqueId())
-                    || knockoutManager.isKnocked(candidate)
+                    || knockoutManager.isKnocked(candidate) || knockoutManager.interactionBusy(candidate)
                     || candidate.isDead()
                     || !candidate.isOnline()
                     || !candidate.isSneaking()) {
@@ -271,6 +276,7 @@ public final class ReviveManager {
                 || target.isDead() || reviver.isDead()
                 || !knockoutManager.isKnocked(target)
                 || knockoutManager.isKnocked(reviver)
+                || knockoutManager.interactionBusy(target) || knockoutManager.interactionBusy(reviver)
                 || !target.getWorld().equals(reviver.getWorld())
                 || !reviver.isSneaking()
                 || (executionManager != null && (executionManager.isTargetBeingExecuted(target)

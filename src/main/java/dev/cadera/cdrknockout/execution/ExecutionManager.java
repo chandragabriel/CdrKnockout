@@ -77,6 +77,10 @@ public final class ExecutionManager {
         return player != null && sessionsByTarget.containsKey(player.getUniqueId());
     }
 
+    public boolean isExecutingTarget(Player actor, Player target) {
+        return actor != null && target != null && target.getUniqueId().equals(targetByExecutor.get(actor.getUniqueId()));
+    }
+
     public boolean isExecutor(Player player) {
         return player != null && targetByExecutor.containsKey(player.getUniqueId());
     }
@@ -202,6 +206,7 @@ public final class ExecutionManager {
                 || executor.isDead()
                 || target.isDead()
                 || knockoutManager.isKnocked(executor)
+                || knockoutManager.interactionBusy(executor) || knockoutManager.interactionBusy(target)
                 || !knockoutManager.isKnocked(target)
                 || knockoutManager.isDeathInProgress(target)
                 || !executor.getWorld().equals(target.getWorld())
@@ -271,6 +276,7 @@ public final class ExecutionManager {
                 || !knockoutManager.isKnocked(target)
                 || knockoutManager.isDeathInProgress(target)
                 || knockoutManager.isKnocked(executor)
+                || knockoutManager.interactionBusy(executor) || knockoutManager.interactionBusy(target)
                 || !target.getWorld().equals(executor.getWorld())) {
             return false;
         }

@@ -2,6 +2,14 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.0.7] - 2026-12-14
+
+- Native passenger carry for knocked players, speed penalty and safe release with current KO anchor persistence.
+- Timed inventory search, read-only mirrored GUI with validated source-slot transfers, armor/offhand settings and console audit.
+- Exclusive interaction locks prevent conflicting revive/execution/self-revive; lifecycle cleanup on damage, death, disconnect, reload and shutdown.
+- Schema 3 additive migration; Java-only custom HUD remains unchanged.
+- Both new features enabled by default; permission gates and independent disable switches available. Live Paper and protection-plugin qualification required.
+
 ## [1.0.6] - 2026-12-14
 
 - Automatic additive config.yml and messages.yml sync on startup and reload, with backup, strict parsing, schema version 2 and no unnecessary rewrites.

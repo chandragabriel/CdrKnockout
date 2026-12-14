@@ -51,6 +51,13 @@ public final class PoseEngine {
         }
     }
 
+    public void applyCarried(Player player) {
+        clearSelfViewCollision(player);
+        player.setSwimming(false);
+        player.setSneaking(false);
+        player.setPose(Pose.SITTING, true);
+    }
+
     private void applyProne(Player player) {
         // Local Java players are client-authoritative for parts of their own
         // pose rendering. A client-only barrier in the head block makes the

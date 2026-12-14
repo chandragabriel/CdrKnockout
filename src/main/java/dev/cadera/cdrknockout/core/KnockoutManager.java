@@ -3,6 +3,7 @@ package dev.cadera.cdrknockout.core;
 import dev.cadera.cdrknockout.CdrKnockoutPlugin;
 import dev.cadera.cdrknockout.platform.PoseEngine;
 import dev.cadera.cdrknockout.gameplay.SelfReviveManager;
+import dev.cadera.cdrknockout.gameplay.KnockoutInteractions;
 import dev.cadera.cdrknockout.execution.ExecutionManager;
 import dev.cadera.cdrknockout.revive.ReviveManager;
 import dev.cadera.cdrknockout.util.Messages;
@@ -42,6 +43,7 @@ public final class KnockoutManager {
     private final Set<UUID> deathInProgress = new HashSet<>();
     private final Set<UUID> internalTeleports = new HashSet<>();
     private ReviveManager reviveManager;
+    private KnockoutInteractions interactions;
     private SelfReviveManager selfReviveManager;
     private ExecutionManager executionManager;
     private BukkitTask ticker;
@@ -56,6 +58,41 @@ public final class KnockoutManager {
         this.messages = messages;
         this.persistence = persistence;
         this.poseEngine = poseEngine;
+    }
+
+    public void setInteractions(KnockoutInteractions interactions) {
+        this.interactions = interactions;
+    }
+
+    public boolean interactionBusy(Player player) {
+        return interactions != null && interactions.busy(player);
+    }
+
+    public boolean isCarried(Player player) {
+        return interactions != null && interactions.isCarried(player);
+    }
+
+    public void updateCarryAnchor(Player player, Location location) {
+        KnockoutSession session = getSession(player);
+        if (session != null && location.getWorld() != null
+                && location.getWorld().equals(session.anchor().getWorld())) {
+            session.updateAnchor(location);
+            persistence.track(session);
+        }
+    }
+
+    public boolean releaseCarriedPlayer(Player player, Location destination) {
+        if (!isKnocked(player) || !player.isOnline() || player.isDead()
+                || destination.getWorld() == null || !destination.getWorld().equals(player.getWorld())) return false;
+        UUID uuid = player.getUniqueId();
+        internalTeleports.add(uuid);
+        try {
+            if (!player.teleport(destination, PlayerTeleportEvent.TeleportCause.PLUGIN)) return false;
+            updateCarryAnchor(player, player.getLocation());
+            return true;
+        } finally {
+            internalTeleports.remove(uuid);
+        }
     }
 
     public void setReviveManager(ReviveManager reviveManager) {
@@ -255,6 +292,7 @@ public final class KnockoutManager {
             return false;
         }
 
+        if (interactions != null) interactions.finishFor(player);
         long now = System.currentTimeMillis();
         boolean bleedoutEnabled = plugin.getConfig().getBoolean("knockout.bleedout.enabled", true);
         long durationSeconds = Math.max(1L, plugin.getConfig().getLong("knockout.duration-seconds", 60L));
@@ -365,6 +403,7 @@ public final class KnockoutManager {
             reviveManager.cancelTarget(player, false);
         }
 
+        if (interactions != null) interactions.finishFor(player);
         KnockoutSession session = sessions.remove(player.getUniqueId());
         if (session == null) {
             return false;
@@ -408,6 +447,7 @@ public final class KnockoutManager {
             reviveManager.cancelTarget(player, false);
         }
 
+        if (interactions != null) interactions.finishFor(player);
         debug("Queue real death: " + player.getName() + " reason=" + reason);
         plugin.getServer().getScheduler().runTask(plugin, () -> executeRealDeath(uuid, messageKey, reason));
         return true;
@@ -446,6 +486,7 @@ public final class KnockoutManager {
         if (player == null) {
             return;
         }
+        if (interactions != null) interactions.finishFor(player);
         UUID uuid = player.getUniqueId();
         deathInProgress.remove(uuid);
         if (reviveManager != null) {
@@ -462,6 +503,7 @@ public final class KnockoutManager {
         if (player == null) {
             return;
         }
+        if (interactions != null) interactions.finishFor(player);
 
         UUID uuid = player.getUniqueId();
         deathInProgress.remove(uuid);
@@ -622,9 +664,11 @@ public final class KnockoutManager {
                 continue;
             }
 
-            poseEngine.apply(player, session);
-            if (plugin.getConfig().getBoolean("knockout.movement.zero-velocity", true)) {
-                player.setVelocity(new Vector(0, 0, 0));
+            if (!isCarried(player)) {
+                poseEngine.apply(player, session);
+                if (plugin.getConfig().getBoolean("knockout.movement.zero-velocity", true)) {
+                    player.setVelocity(new Vector(0, 0, 0));
+                }
             }
 
             long remaining = session.remainingSeconds(now);
