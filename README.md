@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.0.4 — Clean Revive UI**
+Versi saat ini: **v1.0.5 — Vertical Revive HUD**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -91,6 +91,10 @@ Interval pengecekan runtime default 100 ticks dan dapat diubah melalui `producti
 
 Sistem ini adalah local integrity/tamper guard, bukan online activation/DRM server.
 
+## Vertical Revive HUD (v1.0.5)
+
+Two-line REVIVE + 20-stage progress art at the actionbar position, with separate Java and experimental Bedrock resource packs. Install the matching pack before enabling its platform flag. Unconfigured/unknown clients use the ordinary one-line actionbar by default. See [installation and acceptance tests](docs/REVIVE-HUD.md).
+
 ## Clean Revive UI (v1.0.4)
 
 - Automatic knockout, bleedout, recovery, revive, self-revive, and execution lifecycle chat is disabled by default.
@@ -176,7 +180,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.0.4.jar
+target/CdrKnockout-1.0.5.jar
 ```
 
 ## Deployment note

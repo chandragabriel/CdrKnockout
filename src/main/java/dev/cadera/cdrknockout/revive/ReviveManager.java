@@ -397,9 +397,8 @@ public final class ReviveManager {
         String bar = "&a" + "█".repeat(filled) + "&7" + "█".repeat(segments - filled);
 
         if (plugin.getConfig().getBoolean("revive.display.actionbar.simple", true)) {
-            Component display = LEGACY.deserialize("&a&lREVIVE &r" + bar);
-            reviver.sendActionBar(display);
-            target.sendActionBar(display);
+            reviver.sendActionBar(plugin.reviveHud().render(reviver, progress, bar));
+            target.sendActionBar(plugin.reviveHud().render(target, progress, bar));
             return;
         }
 

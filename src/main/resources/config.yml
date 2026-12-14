@@ -1,4 +1,4 @@
-# CdrKnockout v1.0.4 — Clean Revive UI
+# CdrKnockout v1.0.5 — Vertical Revive HUD
 # Paper 1.21.11 + Java 21
 
 config-version: 1
@@ -210,6 +210,12 @@ revive:
       enabled: true
       # Applies to both normal revive and self-revive, including existing configs.
       simple: true
+      # Enable only after the matching resource pack is distributed to all affected clients.
+      custom-hud:
+        java-enabled: false
+        bedrock-enabled: false
+        # Only on a known Java-only server without Geyser/Floodgate detection.
+        allow-unknown-java: false
       bar-segments: 10
       # Custom templates below are used only when simple is false.
       reviver-text: '&a✚ REVIVING &f%target% &8| %bar% &f%percent%%%'

@@ -2,6 +2,13 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.0.5] - 2026-12-14
+
+- Added optional two-line REVIVE bitmap HUD above the hotbar, shared by normal and self revive.
+- Java uses a dedicated namespaced bitmap font; Bedrock uses a separate experimental actionbar JSON UI pack.
+- Pack generation and structural verification added to CI; platform switches default off until packs are installed.
+- Existing one-line and custom-template fallbacks, silent lifecycle, gameplay mechanics and data formats remain unchanged.
+
 ## [1.0.4] - 2026-12-14
 
 - Silent automatic knockout, revive, self-revive, execution and recovery chat by default, including on existing configs.

@@ -26,17 +26,29 @@ jobs:
       - name: Validate release jar
         shell: bash
         run: |
-          test -f target/CdrKnockout-1.0.4.jar
-          jar tf target/CdrKnockout-1.0.4.jar | grep -F 'dev/cadera/cdrknockout/CdrKnockoutPlugin.class'
-          jar tf target/CdrKnockout-1.0.4.jar | grep -F 'dev/cadera/cdrknockout/platform/PoseEngine.class'
-          jar tf target/CdrKnockout-1.0.4.jar | grep -F 'dev/cadera/cdrknockout/diagnostic/ProductionDiagnostics.class'
-          jar tf target/CdrKnockout-1.0.4.jar | grep -F 'dev/cadera/cdrknockout/license/LicenseGuard.class'
-          jar tf target/CdrKnockout-1.0.4.jar | grep -F 'license-template.txt'
-          unzip -p target/CdrKnockout-1.0.4.jar plugin.yml | grep -F "version: '1.0.4'"
+          test -f target/CdrKnockout-1.0.5.jar
+          jar tf target/CdrKnockout-1.0.5.jar | grep -F 'dev/cadera/cdrknockout/CdrKnockoutPlugin.class'
+          jar tf target/CdrKnockout-1.0.5.jar | grep -F 'dev/cadera/cdrknockout/platform/PoseEngine.class'
+          jar tf target/CdrKnockout-1.0.5.jar | grep -F 'dev/cadera/cdrknockout/diagnostic/ProductionDiagnostics.class'
+          jar tf target/CdrKnockout-1.0.5.jar | grep -F 'dev/cadera/cdrknockout/license/LicenseGuard.class'
+          jar tf target/CdrKnockout-1.0.5.jar | grep -F 'license-template.txt'
+          unzip -p target/CdrKnockout-1.0.5.jar plugin.yml | grep -F "version: '1.0.5'"
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: CdrKnockout-1.0.4
-          path: target/CdrKnockout-1.0.4.jar
+          name: CdrKnockout-1.0.5
+          path: target/CdrKnockout-1.0.5.jar
+          if-no-files-found: error
+
+      - name: Generate and verify revive HUD resource packs
+        run: python3 tools/build_revive_hud_packs.py target/hud-packs
+
+      - name: Upload HUD resource packs
+        uses: actions/upload-artifact@v4
+        with:
+          name: CdrKnockout-1.0.5-HUD-Packs
+          path: |
+            target/hud-packs/CdrKnockout-HUD-Java.zip
+            target/hud-packs/CdrKnockout-HUD-Bedrock.mcpack
           if-no-files-found: error

@@ -24,6 +24,7 @@ import dev.cadera.cdrknockout.listener.KnockoutListener;
 import dev.cadera.cdrknockout.platform.ClientPlatformResolver;
 import dev.cadera.cdrknockout.platform.PoseEngine;
 import dev.cadera.cdrknockout.revive.ReviveManager;
+import dev.cadera.cdrknockout.revive.ReviveHud;
 import dev.cadera.cdrknockout.util.Messages;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.ServicePriority;
@@ -38,6 +39,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
     private PoseEngine poseEngine;
     private KnockoutManager knockoutManager;
     private ReviveManager reviveManager;
+    private ReviveHud reviveHud;
     private ExecutionManager executionManager;
     private AxGravesCompatibility axGravesCompatibility;
     private CdrKnockoutApi cdrKnockoutApi;
@@ -64,6 +66,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
 
         platformResolver = new ClientPlatformResolver(this);
         platformResolver.start();
+        reviveHud = new ReviveHud(this, platformResolver);
         poseEngine = new PoseEngine(this, platformResolver);
 
         persistence = new KnockoutPersistence(this);
@@ -243,6 +246,10 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
         if (productionDiagnostics != null) {
             productionDiagnostics.logReloadReport();
         }
+    }
+
+    public ReviveHud reviveHud() {
+        return reviveHud;
     }
 
     public CdrKnockoutApi api() {

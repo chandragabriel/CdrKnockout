@@ -306,7 +306,7 @@ public final class SelfReviveManager implements Listener {
         boolean simple = plugin.getConfig().getBoolean("revive.display.actionbar.simple", true);
         String bar = (simple ? "&a" : "&e") + "█".repeat(filled) + "&7" + "█".repeat(segments - filled);
         if (simple) {
-            player.sendActionBar(LEGACY.deserialize("&a&lREVIVE &r" + bar));
+            player.sendActionBar(plugin.reviveHud().render(player, progress, bar));
             return;
         }
         String text = plugin.getConfig().getString(
