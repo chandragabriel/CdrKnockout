@@ -76,6 +76,8 @@ public final class KnockoutManager {
         KnockoutSession session = getSession(player);
         if (session != null && location.getWorld() != null
                 && location.getWorld().equals(session.anchor().getWorld())) {
+            Location old = session.anchor();
+            if (old.getX() == location.getX() && old.getY() == location.getY() && old.getZ() == location.getZ()) return;
             session.updateAnchor(location);
             persistence.track(session);
         }
@@ -356,6 +358,7 @@ public final class KnockoutManager {
         }
 
         DownedDamageMode mode = resolveDownedDamageMode(event.getCause());
+        if (mode != DownedDamageMode.IGNORE && interactions != null) interactions.onDamage(player);
         switch (mode) {
             case IGNORE -> debug("Downed damage ignored: " + player.getName() + " cause=" + event.getCause());
             case INSTANT_DEATH -> queueRealDeath(player, "player-downed-fatal", "DOWNED_" + event.getCause().name());

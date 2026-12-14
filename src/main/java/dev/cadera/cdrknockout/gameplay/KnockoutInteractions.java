@@ -190,7 +190,8 @@ public final class KnockoutInteractions implements Listener {
             Carry carry = new Carry(actor.getUniqueId(), target.getUniqueId());
             carries.put(carry.actor(), carry);
             if (!safeGround(actor.getLocation()) || !actor.addPassenger(target)) {
-                release(carry);
+                carries.remove(carry.actor(), carry);
+                locks.release(carry.actor(), carry.target());
                 return;
             }
             pose.applyCarried(target);
@@ -269,7 +270,8 @@ public final class KnockoutInteractions implements Listener {
                 continue;
             }
             actor.setSprinting(false);
-            if (safeGround(actor.getLocation())) knockout.updateCarryAnchor(target, actor.getLocation());
+            Location current = actor.getLocation();
+            if (safeGround(current)) knockout.updateCarryAnchor(target, current);
         }
         for (Search search : new ArrayList<>(searches.values())) {
             Player actor = player(search.actor);
@@ -378,7 +380,11 @@ public final class KnockoutInteractions implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void damage(EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof Player p)) return;
+        if (event.getEntity() instanceof Player p) onDamage(p);
+    }
+
+    // Called directly for KO damage intercepted and cancelled by the core.
+    public void onDamage(Player p) {
         if (flag("carry.drop-on-damage", true)) {
             for (Carry carry : new ArrayList<>(carries.values())) {
                 if (carry.actor().equals(p.getUniqueId()) || carry.target().equals(p.getUniqueId())) release(carry);
