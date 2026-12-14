@@ -74,6 +74,16 @@ public final class ProductionDiagnostics {
         }
 
         checks.add(checkDataFolder());
+        var interactions = plugin.interactions();
+        if (interactions != null) {
+            checks.add(interactions.lootFault() ? error("Loot transaction", "FAULT LATCHED; restart after investigation")
+                    : ok("Loot transaction", "no fault latched (not an anti-dupe certification)"));
+            String protection = interactions.regionStatus();
+            checks.add(protection.contains("FAILED") || protection.contains("MISSING_REQUIRED")
+                    ? warn("Interaction protection", protection + " (interactions denied)")
+                    : ok("Interaction protection", protection));
+            checks.add(ok("Interactions", "carry=" + interactions.carryCount() + ", search=" + interactions.searchCount()));
+        }
         validateConfiguration(checks);
 
         checks.add(ok(

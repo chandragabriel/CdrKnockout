@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.0.7 — Carry & Looting**
+Versi saat ini: **v1.1.0-RC1 — Security Hardening**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -188,7 +188,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.0.7.jar
+target/CdrKnockout-1.1.0-RC1.jar
 ```
 
 ## Deployment note
@@ -202,3 +202,7 @@ Milestone v0.5.0 Carry System sengaja di-skip agar pose KO tidak bergantung pada
 ## License
 
 CdrKnockout menggunakan **MENKIESTES SOFTWARE LICENSE v1.0**. Implementasi dibuat sebagai kode baru/clean-room.
+
+## RC1 security qualification
+
+See [security hardening](docs/SECURITY-RC1.md). RC1 is a test candidate, not production-certified. Default region policy blocks carry and looting inside named WorldGuard regions or GriefPrevention claims. Custom PDC items are protected by default.

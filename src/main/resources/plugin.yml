@@ -5,7 +5,7 @@ api-version: '1.21'
 author: CADERA
 description: Production-stable modular knockout, revive, execution, gameplay expansion, public API, PlaceholderAPI, Java/Bedrock compatibility, persistence, diagnostics, and AxGraves engine for Paper servers.
 website: https://github.com/MenkiPlugcore/CdrKnockout
-softdepend: [Vault, AuraSkills, AxGraves, Geyser-Spigot, floodgate, PlaceholderAPI]
+softdepend: [Vault, AuraSkills, AxGraves, Geyser-Spigot, floodgate, PlaceholderAPI, WorldGuard, GriefPrevention]
 
 commands:
   cdrko:

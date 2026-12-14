@@ -26,21 +26,21 @@ jobs:
       - name: Validate release jar
         shell: bash
         run: |
-          test -f target/CdrKnockout-1.0.7.jar
-          jar tf target/CdrKnockout-1.0.7.jar | grep -F 'dev/cadera/cdrknockout/CdrKnockoutPlugin.class'
-          jar tf target/CdrKnockout-1.0.7.jar | grep -F 'dev/cadera/cdrknockout/platform/PoseEngine.class'
-          jar tf target/CdrKnockout-1.0.7.jar | grep -F 'dev/cadera/cdrknockout/diagnostic/ProductionDiagnostics.class'
-          jar tf target/CdrKnockout-1.0.7.jar | grep -F 'dev/cadera/cdrknockout/license/LicenseGuard.class'
-          jar tf target/CdrKnockout-1.0.7.jar | grep -F 'dev/cadera/cdrknockout/util/ConfigSync.class'
-          jar tf target/CdrKnockout-1.0.7.jar | grep -F 'dev/cadera/cdrknockout/gameplay/KnockoutInteractions.class'
-          jar tf target/CdrKnockout-1.0.7.jar | grep -F 'license-template.txt'
-          unzip -p target/CdrKnockout-1.0.7.jar plugin.yml | grep -F "version: '1.0.7'"
+          test -f target/CdrKnockout-1.1.0-RC1.jar
+          jar tf target/CdrKnockout-1.1.0-RC1.jar | grep -F 'dev/cadera/cdrknockout/CdrKnockoutPlugin.class'
+          jar tf target/CdrKnockout-1.1.0-RC1.jar | grep -F 'dev/cadera/cdrknockout/platform/PoseEngine.class'
+          jar tf target/CdrKnockout-1.1.0-RC1.jar | grep -F 'dev/cadera/cdrknockout/diagnostic/ProductionDiagnostics.class'
+          jar tf target/CdrKnockout-1.1.0-RC1.jar | grep -F 'dev/cadera/cdrknockout/license/LicenseGuard.class'
+          jar tf target/CdrKnockout-1.1.0-RC1.jar | grep -F 'dev/cadera/cdrknockout/util/ConfigSync.class'
+          jar tf target/CdrKnockout-1.1.0-RC1.jar | grep -F 'dev/cadera/cdrknockout/gameplay/KnockoutInteractions.class'
+          jar tf target/CdrKnockout-1.1.0-RC1.jar | grep -F 'license-template.txt'
+          unzip -p target/CdrKnockout-1.1.0-RC1.jar plugin.yml | grep -F "version: '1.1.0-RC1'"
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: CdrKnockout-1.0.7
-          path: target/CdrKnockout-1.0.7.jar
+          name: CdrKnockout-1.1.0-RC1
+          path: target/CdrKnockout-1.1.0-RC1.jar
           if-no-files-found: error
 
       - name: Generate and verify revive HUD resource packs
@@ -49,7 +49,7 @@ jobs:
       - name: Upload HUD resource packs
         uses: actions/upload-artifact@v4
         with:
-          name: CdrKnockout-1.0.7-HUD-Packs
+          name: CdrKnockout-1.1.0-RC1-HUD-Packs
           path: |
             target/hud-packs/CdrKnockout-HUD-Java.zip
           if-no-files-found: error

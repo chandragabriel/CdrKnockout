@@ -5,6 +5,7 @@ import dev.cadera.cdrknockout.core.KnockoutManager;
 import dev.cadera.cdrknockout.core.KnockoutSession;
 import dev.cadera.cdrknockout.execution.ExecutionManager;
 import dev.cadera.cdrknockout.platform.PoseEngine;
+import dev.cadera.cdrknockout.integration.InteractionRegionGuard;
 import dev.cadera.cdrknockout.revive.ReviveManager;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -19,6 +20,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -54,6 +57,9 @@ public final class KnockoutInteractions implements Listener {
     private final Map<UUID, Carry> carries = new HashMap<>();
     private final Map<UUID, Search> searches = new HashMap<>();
     private BukkitTask ticker;
+    private final InteractionRegionGuard regions;
+    private boolean lootFault;
+    private long ticks;
 
     private record Carry(UUID actor, UUID target) {}
     private static final class Search {
@@ -63,6 +69,7 @@ public final class KnockoutInteractions implements Listener {
         final long start;
         final long duration;
         LootView view;
+        boolean pending;
 
         Search(Player actor, Player target, long duration) {
             this.actor = actor.getUniqueId();
@@ -87,7 +94,13 @@ public final class KnockoutInteractions implements Listener {
         this.selfRevive = selfRevive;
         this.pose = pose;
         this.speedKey = new NamespacedKey(plugin, "carry_speed");
+        this.regions = new InteractionRegionGuard(plugin);
     }
+
+    public String regionStatus() { return regions.status(); }
+    public boolean lootFault() { return lootFault; }
+    public int carryCount() { return carries.size(); }
+    public int searchCount() { return searches.size(); }
 
     public void start() {
         ticker = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
@@ -158,14 +171,15 @@ public final class KnockoutInteractions implements Listener {
 
     private boolean emptyHand(Player p) { return p.getInventory().getItemInMainHand().getType().isAir(); }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void interact(PlayerInteractEntityEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !(event.getRightClicked() instanceof Player target)) return;
         Player actor = event.getPlayer();
         if (!targetValid(target) || !actorValid(actor)) return;
         boolean search = actor.isSneaking();
         String feature = search ? "looting" : "carry";
-        if (!enabled(feature) || !permission(actor, feature)) return;
+        if (!enabled(feature) || !permission(actor, feature) || (search && lootFault)
+                || !regions.allowed(actor.getLocation()) || !regions.allowed(target.getLocation())) return;
         if ((search || flag("carry.require-empty-hand", true)) && !emptyHand(actor)) return;
         if (!nearby(actor, target, feature) || busy(actor) || busy(target)
                 || target.isInsideVehicle() || !target.getPassengers().isEmpty()
@@ -252,7 +266,8 @@ public final class KnockoutInteractions implements Listener {
     }
 
     private boolean searchValid(Search search, Player actor, Player target) {
-        return enabled("looting") && actorValid(actor) && targetValid(target)
+        return !lootFault && enabled("looting") && actorValid(actor) && targetValid(target)
+                && regions.allowed(actor.getLocation()) && regions.allowed(target.getLocation())
                 && permission(actor, "looting") && nearby(actor, target, "looting")
                 && !target.isInsideVehicle() && (!flag("looting.cancel-on-move", true)
                 || (actor.getWorld().equals(search.origin.getWorld())
@@ -260,18 +275,21 @@ public final class KnockoutInteractions implements Listener {
     }
 
     private void tick() {
+        if (carries.isEmpty() && searches.isEmpty()) return;
+        ticks++;
         for (Carry carry : new ArrayList<>(carries.values())) {
             Player actor = player(carry.actor());
             Player target = player(carry.target());
             if (!enabled("carry") || !actorValid(actor) || !targetValid(target)
                     || !permission(actor, "carry") || actor.isSneaking()
-                    || !actor.getWorld().equals(target.getWorld()) || !actor.equals(target.getVehicle())) {
+                    || !actor.getWorld().equals(target.getWorld()) || !actor.equals(target.getVehicle())
+                    || !regions.allowed(actor.getLocation()) || !regions.allowed(target.getLocation())) {
                 release(carry);
                 continue;
             }
             actor.setSprinting(false);
             Location current = actor.getLocation();
-            if (safeGround(current)) knockout.updateCarryAnchor(target, current);
+            if (safeGround(current) && regions.allowed(current)) knockout.updateCarryAnchor(target, current);
         }
         for (Search search : new ArrayList<>(searches.values())) {
             Player actor = player(search.actor);
@@ -282,7 +300,7 @@ public final class KnockoutInteractions implements Listener {
             }
             if (search.view != null) {
                 if (actor.getOpenInventory().getTopInventory().getHolder() != search.view) endSearch(search, false);
-                else refresh(search, target);
+                else if (ticks % 5 == 0) refresh(search, target);
                 continue;
             }
             long elapsed = System.currentTimeMillis() - search.start;
@@ -309,10 +327,28 @@ public final class KnockoutInteractions implements Listener {
         return flag("looting.allow-take-offhand", true);
     }
 
+    private boolean protectedItem(ItemStack item) {
+        if (item == null || item.getType().isAir()) return true;
+        for (String material : plugin.getConfig().getStringList("looting.protected-materials")) {
+            if (material.equalsIgnoreCase(item.getType().name()) || material.equalsIgnoreCase(item.getType().getKey().toString())) return true;
+        }
+        if (item.hasItemMeta()) {
+            var keys = item.getItemMeta().getPersistentDataContainer().getKeys();
+            if (flag("looting.protect-custom-items", true) && !keys.isEmpty()) return true;
+            for (var key : keys) {
+                if (plugin.getConfig().getStringList("looting.protected-pdc-keys").contains(key.toString())) return true;
+            }
+        }
+        return false;
+    }
+
     private void refresh(Search search, Player target) {
         for (int slot = 0; slot <= 40; slot++) {
             ItemStack item = target.getInventory().getItem(slot);
-            search.view.inventory.setItem(slot, canTake(slot) && item != null ? item.clone() : null);
+            ItemStack desired = canTake(slot) && !protectedItem(item) ? item : null;
+            if (!java.util.Objects.equals(search.view.inventory.getItem(slot), desired)) {
+                search.view.inventory.setItem(slot, desired == null ? null : desired.clone());
+            }
         }
     }
 
@@ -348,23 +384,108 @@ public final class KnockoutInteractions implements Listener {
             refresh(search, target);
             return;
         }
-        // The GUI is never a source of items. Remove from the real slot first,
-        // then transfer on the primary thread; any overflow stays with the victim.
-        ItemStack original = actual.clone();
-        target.getInventory().setItem(slot, null);
-        Map<Integer, ItemStack> overflow = actor.getInventory().addItem(original.clone());
-        int left = overflow.values().stream().mapToInt(ItemStack::getAmount).sum();
-        if (left > 0) {
-            ItemStack remainder = original.clone();
-            remainder.setAmount(left);
-            target.getInventory().setItem(slot, remainder);
+        if (search.pending || protectedItem(actual) || !event.getCursor().getType().isAir()) return;
+        search.pending = true;
+        ItemStack expected = actual.clone();
+        // Perform inventory mutations outside InventoryClickEvent, then revalidate all state.
+        plugin.getServer().getScheduler().runTask(plugin, () -> transfer(search, slot, expected));
+    }
+
+    private void transfer(Search search, int slot, ItemStack expected) {
+        search.pending = false;
+        if (searches.get(search.actor) != search || search.view == null) return;
+        Player actor = player(search.actor);
+        Player target = player(search.target);
+        if (!searchValid(search, actor, target) || actor.getOpenInventory().getTopInventory().getHolder() != search.view
+                || !actor.getItemOnCursor().getType().isAir() || !canTake(slot)) return;
+        ItemStack actual = target.getInventory().getItem(slot);
+        if (!expected.equals(actual) || protectedItem(actual)) {
+            refresh(search, target);
+            return;
         }
-        int moved = original.getAmount() - left;
-        if (moved > 0 && flag("looting.audit-log", true)) {
+        ItemStack[] before = copyStorage(actor.getInventory().getStorageContents());
+        ItemStack[] after = copyStorage(before);
+        int[] capacities = new int[after.length];
+        int limit = Math.min(actual.getMaxStackSize(), actor.getInventory().getMaxStackSize());
+        // Prefer existing compatible stacks, then empty slots. Use a deterministic capacity plan.
+        for (int i = 0; i < after.length; i++) {
+            ItemStack item = after[i];
+            if (item != null && !item.getType().isAir() && actual.isSimilar(item))
+                capacities[i] = Math.max(0, Math.min(limit, item.getMaxStackSize()) - item.getAmount());
+        }
+        int[] first = LootAllocation.allocate(actual.getAmount(), capacities);
+        int remaining = actual.getAmount() - java.util.Arrays.stream(first).sum();
+        for (int i = 0; i < after.length; i++) capacities[i] = after[i] == null || after[i].getType().isAir() ? limit : 0;
+        int[] second = LootAllocation.allocate(remaining, capacities);
+        int moved = actual.getAmount() - remaining + java.util.Arrays.stream(second).sum();
+        if (moved <= 0) return;
+        for (int i = 0; i < after.length; i++) {
+            if (first[i] > 0) after[i].setAmount(after[i].getAmount() + first[i]);
+            if (second[i] > 0) {
+                after[i] = actual.clone();
+                after[i].setAmount(second[i]);
+            }
+        }
+        ItemStack remainder = moved == actual.getAmount() ? null : actual.clone();
+        if (remainder != null) remainder.setAmount(actual.getAmount() - moved);
+        try {
+            // Debit before credit; verify both writes. Never credit the GUI representation.
+            target.getInventory().setItem(slot, remainder);
+            if (!sameItem(target.getInventory().getItem(slot), remainder)) throw new IllegalStateException("source debit mismatch");
+            actor.getInventory().setStorageContents(after);
+            if (!sameStorage(actor.getInventory().getStorageContents(), after)
+                    || !sameItem(target.getInventory().getItem(slot), remainder)) throw new IllegalStateException("transfer readback mismatch");
+        } catch (RuntimeException failure) {
+            lootFault = true; // fail closed until restart and operator inspection
+            try {
+                // Only restore source after the destination has been verified restored.
+                actor.getInventory().setStorageContents(before);
+                if (!sameStorage(actor.getInventory().getStorageContents(), before)) throw new IllegalStateException("rollback destination mismatch");
+                target.getInventory().setItem(slot, expected.clone());
+                if (!sameItem(target.getInventory().getItem(slot), expected)) throw new IllegalStateException("rollback source mismatch");
+            } catch (RuntimeException rollback) {
+                failure.addSuppressed(rollback);
+            }
+            plugin.getLogger().log(java.util.logging.Level.SEVERE, "LOOT_FAULT disabled until restart; inspect actor="
+                    + search.actor + " target=" + search.target + " slot=" + slot, failure);
+            for (Search active : new ArrayList<>(searches.values())) endSearch(active, true);
+            return;
+        }
+        if (flag("looting.audit-log", true)) {
             plugin.getLogger().info("LOOT actor=" + actor.getUniqueId() + " target=" + target.getUniqueId()
-                    + " slot=" + slot + " item=" + original.getType() + " amount=" + moved);
+                    + " slot=" + slot + " item=" + actual.getType() + " amount=" + moved);
         }
         refresh(search, target);
+    }
+
+    private static ItemStack[] copyStorage(ItemStack[] items) {
+        return java.util.Arrays.stream(items).map(i -> i == null ? null : i.clone()).toArray(ItemStack[]::new);
+    }
+
+    private static boolean sameItem(ItemStack a, ItemStack b) {
+        if (a == null || a.getType().isAir()) return b == null || b.getType().isAir();
+        return a.equals(b);
+    }
+
+    private static boolean sameStorage(ItemStack[] a, ItemStack[] b) {
+        if (a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) if (!sameItem(a[i], b[i])) return false;
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void dismount(EntityDismountEvent event) {
+        if (event.isCancellable() && event.getEntity() instanceof Player target && isCarried(target)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void move(PlayerMoveEvent event) {
+        if (!carries.containsKey(event.getPlayer().getUniqueId()) || event.getTo() == null) return;
+        Location from = event.getFrom(), to = event.getTo();
+        if (from.getBlockX() == to.getBlockX() && from.getBlockY() == to.getBlockY() && from.getBlockZ() == to.getBlockZ()
+                && from.getWorld().equals(to.getWorld())) return;
+        if (!regions.allowed(to) || !regions.allowed(to.clone().add(0, 1, 0))
+                || !to.getWorld().getWorldBorder().isInside(to)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)

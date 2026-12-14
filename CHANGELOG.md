@@ -2,6 +2,15 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.1.0-RC1] - 2026-12-14
+
+- Conservative WorldGuard/GriefPrevention interaction guard, with fail-closed installed-hook errors.
+- Deferred source-slot loot transfer, deterministic capacity allocation, readback verification and rollback/fault latch.
+- Protect PDC-managed items by default, configurable material/key denylist.
+- Native carry dismount and region-boundary guards.
+- Dirty-slot GUI refresh every five ticks; idle tick fast return. Doctor reports protection and fault status.
+- Schema 4 additive sync; no license/player-data reset. Live integration qualification pending.
+
 ## [1.0.7] - 2026-12-14
 
 - Native passenger carry for knocked players, speed penalty and safe release with current KO anchor persistence.
