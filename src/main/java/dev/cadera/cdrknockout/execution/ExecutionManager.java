@@ -164,7 +164,7 @@ public final class ExecutionManager {
             sendProgress(session, target, executor, now);
         }
 
-        for (Player target : plugin.getServer().getOnlinePlayers()) {
+        for (Player target : knockoutManager.activePlayers()) {
             if (!knockoutManager.isKnocked(target)
                     || knockoutManager.isDeathInProgress(target)
                     || sessionsByTarget.containsKey(target.getUniqueId())
@@ -183,7 +183,7 @@ public final class ExecutionManager {
         Player nearest = null;
         double nearestDistance = Double.MAX_VALUE;
 
-        for (Player candidate : target.getWorld().getPlayers()) {
+        for (Player candidate : target.getWorld().getNearbyPlayers(target.getLocation(), maxDistance())) {
             if (!isEligible(candidate, target, true)) {
                 continue;
             }

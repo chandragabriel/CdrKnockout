@@ -38,13 +38,10 @@ public final class KnockoutPersistence {
         stopAutosave();
         stored.clear();
         dirty = false;
-        runtimeEnabled = enabled();
-
-        if (!runtimeEnabled) {
-            return;
-        }
-
+        runtimeEnabled = false;
+        if (!enabled()) return;
         loadFromDisk();
+        runtimeEnabled = true;
         scheduleAutosave();
     }
 
@@ -101,8 +98,8 @@ public final class KnockoutPersistence {
         if (!enabled() || session == null) {
             return;
         }
-        stored.put(session.playerId(), StoredSession.from(session));
-        dirty = true;
+        StoredSession next = StoredSession.from(session);
+        if (!next.equals(stored.put(session.playerId(), next))) dirty = true;
     }
 
     public void remove(UUID uuid) {
@@ -112,9 +109,7 @@ public final class KnockoutPersistence {
     }
 
     public void flushNow() {
-        if (!enabled()) {
-            return;
-        }
+        if (!enabled() || !runtimeEnabled || !dirty) return;
         saveToDisk();
     }
 
@@ -149,7 +144,16 @@ public final class KnockoutPersistence {
             return;
         }
 
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration yaml = new YamlConfiguration();
+        try {
+            yaml.load(file);
+        } catch (java.io.IOException | org.bukkit.configuration.InvalidConfigurationException failure) {
+            throw new IllegalStateException("Invalid knockouts.yml; original retained, startup stopped", failure);
+        }
+        int version = yaml.getInt("version", 1);
+        if (version < 1 || version > 3 || (yaml.contains("sessions") && !yaml.isConfigurationSection("sessions"))) {
+            throw new IllegalStateException("Unsupported knockouts.yml structure; original retained");
+        }
         ConfigurationSection root = yaml.getConfigurationSection("sessions");
         if (root == null) {
             return;
@@ -160,9 +164,7 @@ public final class KnockoutPersistence {
             try {
                 UUID uuid = UUID.fromString(key);
                 ConfigurationSection section = root.getConfigurationSection(key);
-                if (section == null) {
-                    continue;
-                }
+                if (section == null) throw new IllegalArgumentException("Expected session section");
 
                 String worldName = section.getString("anchor.world", "");
                 double x = section.getDouble("anchor.x");
@@ -170,6 +172,8 @@ public final class KnockoutPersistence {
                 double z = section.getDouble("anchor.z");
                 float yaw = (float) section.getDouble("anchor.yaw");
                 float pitch = (float) section.getDouble("anchor.pitch");
+                if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                        || !Float.isFinite(yaw) || !Float.isFinite(pitch)) throw new IllegalArgumentException("Non-finite anchor");
 
                 Map<PotionEffectType, PotionEffect> previousEffects = new HashMap<>();
                 ConfigurationSection previous = section.getConfigurationSection("previous-effects");
@@ -223,7 +227,7 @@ public final class KnockoutPersistence {
                 stored.put(uuid, record);
                 loaded++;
             } catch (IllegalArgumentException exception) {
-                plugin.getLogger().warning("Skipping invalid persisted knockout key: " + key);
+                throw new IllegalStateException("Invalid persisted knockout " + key + "; original retained", exception);
             }
         }
 

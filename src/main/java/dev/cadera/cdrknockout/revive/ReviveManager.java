@@ -127,7 +127,8 @@ public final class ReviveManager {
 
         double maxDistance = maxDistance();
         double maxDistanceSquared = maxDistance * maxDistance;
-        for (Player target : player.getWorld().getPlayers()) {
+        for (Player target : knockoutManager.activePlayers()) {
+            if (!player.getWorld().equals(target.getWorld())) continue;
             if (!knockoutManager.isKnocked(target) || knockoutManager.interactionBusy(target) || sessionsByTarget.containsKey(target.getUniqueId())) {
                 continue;
             }
@@ -183,7 +184,7 @@ public final class ReviveManager {
             sendProgress(session, target, reviver, now);
         }
 
-        for (Player target : plugin.getServer().getOnlinePlayers()) {
+        for (Player target : knockoutManager.activePlayers()) {
             if (!knockoutManager.isKnocked(target)
                     || knockoutManager.interactionBusy(target)
                     || sessionsByTarget.containsKey(target.getUniqueId())
@@ -204,7 +205,7 @@ public final class ReviveManager {
         double maxDistance = maxDistance();
         double maxDistanceSquared = maxDistance * maxDistance;
 
-        for (Player candidate : target.getWorld().getPlayers()) {
+        for (Player candidate : target.getWorld().getNearbyPlayers(target.getLocation(), maxDistance)) {
             if (candidate.getUniqueId().equals(target.getUniqueId())
                     || targetByReviver.containsKey(candidate.getUniqueId())
                     || knockoutManager.isKnocked(candidate) || knockoutManager.interactionBusy(candidate)

@@ -37,6 +37,9 @@ public final class AtomicYamlStorage {
         try {
             temp = Files.createTempFile(parent.toPath(), target.getName() + ".", ".tmp");
             yaml.save(temp.toFile());
+            try (var channel = java.nio.channels.FileChannel.open(temp, java.nio.file.StandardOpenOption.WRITE)) {
+                channel.force(true);
+            }
 
             try {
                 Files.move(

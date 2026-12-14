@@ -58,6 +58,7 @@ public final class KnockoutInteractions implements Listener {
     private final Map<UUID, Search> searches = new HashMap<>();
     private BukkitTask ticker;
     private final InteractionRegionGuard regions;
+    private final LootRecoveryJournal journal;
     private boolean lootFault;
     private long ticks;
 
@@ -95,25 +96,41 @@ public final class KnockoutInteractions implements Listener {
         this.pose = pose;
         this.speedKey = new NamespacedKey(plugin, "carry_speed");
         this.regions = new InteractionRegionGuard(plugin);
+        this.journal = new LootRecoveryJournal(plugin.getDataFolder().toPath().resolve("loot-recovery"));
     }
 
     public String regionStatus() { return regions.status(); }
-    public boolean lootFault() { return lootFault; }
+    public boolean lootFault() { return lootFault || journal.hasPending(); }
+    public String journalStatus() { return journal.hasPending() ? "PENDING_REVIEW" : "CLEAR"; }
+    public boolean tickerActive() { return ticker != null; }
     public int carryCount() { return carries.size(); }
     public int searchCount() { return searches.size(); }
 
     public void start() {
-        ticker = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
+        if (journal.hasPending()) {
+            lootFault = true;
+            plugin.getLogger().severe("LOOT_RECOVERY PENDING_REVIEW: stop and reconcile loot-recovery/pending.properties before enabling looting");
+        }
+    }
+
+    private void ensureTicker() {
+        if (ticker == null) ticker = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
+    }
+
+    private void stopTicker() {
+        if (ticker != null) ticker.cancel();
+        ticker = null;
     }
 
     public void shutdown() {
-        if (ticker != null) ticker.cancel();
+        stopTicker();
         clear();
     }
 
     public void clear() {
         for (Carry carry : new ArrayList<>(carries.values())) release(carry);
         for (Search search : new ArrayList<>(searches.values())) endSearch(search, true);
+        stopTicker();
     }
 
     public boolean busy(Player player) {
@@ -178,7 +195,7 @@ public final class KnockoutInteractions implements Listener {
         if (!targetValid(target) || !actorValid(actor)) return;
         boolean search = actor.isSneaking();
         String feature = search ? "looting" : "carry";
-        if (!enabled(feature) || !permission(actor, feature) || (search && lootFault)
+        if (!enabled(feature) || !permission(actor, feature) || (search && lootFault())
                 || !regions.allowed(actor.getLocation()) || !regions.allowed(target.getLocation())) return;
         if ((search || flag("carry.require-empty-hand", true)) && !emptyHand(actor)) return;
         if (!nearby(actor, target, feature) || busy(actor) || busy(target)
@@ -200,6 +217,7 @@ public final class KnockoutInteractions implements Listener {
             if (!Double.isFinite(seconds)) seconds = 3.0;
             Search session = new Search(actor, target, Math.round(Math.max(0.5, Math.min(60.0, seconds)) * 1000));
             searches.put(session.actor, session);
+            ensureTicker();
         } else {
             Carry carry = new Carry(actor.getUniqueId(), target.getUniqueId());
             carries.put(carry.actor(), carry);
@@ -208,6 +226,7 @@ public final class KnockoutInteractions implements Listener {
                 locks.release(carry.actor(), carry.target());
                 return;
             }
+            ensureTicker();
             pose.applyCarried(target);
             knockout.updateCarryAnchor(target, actor.getLocation());
             applySpeed(actor);
@@ -266,7 +285,7 @@ public final class KnockoutInteractions implements Listener {
     }
 
     private boolean searchValid(Search search, Player actor, Player target) {
-        return !lootFault && enabled("looting") && actorValid(actor) && targetValid(target)
+        return !lootFault() && enabled("looting") && actorValid(actor) && targetValid(target)
                 && regions.allowed(actor.getLocation()) && regions.allowed(target.getLocation())
                 && permission(actor, "looting") && nearby(actor, target, "looting")
                 && !target.isInsideVehicle() && (!flag("looting.cancel-on-move", true)
@@ -275,7 +294,10 @@ public final class KnockoutInteractions implements Listener {
     }
 
     private void tick() {
-        if (carries.isEmpty() && searches.isEmpty()) return;
+        if (carries.isEmpty() && searches.isEmpty()) {
+            stopTicker();
+            return;
+        }
         ticks++;
         for (Carry carry : new ArrayList<>(carries.values())) {
             Player actor = player(carry.actor());
@@ -428,6 +450,14 @@ public final class KnockoutInteractions implements Listener {
         }
         ItemStack remainder = moved == actual.getAmount() ? null : actual.clone();
         if (remainder != null) remainder.setAmount(actual.getAmount() - moved);
+        // Write a durable intent record BEFORE touching either inventory.
+        // A pending record on startup blocks all subsequent looting; never auto-replay.
+        try {
+            journal.prepare(evidence(search, slot, expected, remainder, before, after));
+        } catch (java.io.IOException | RuntimeException failure) {
+            latchFault(search, slot, failure);
+            return;
+        }
         try {
             // Debit before credit; verify both writes. Never credit the GUI representation.
             target.getInventory().setItem(slot, remainder);
@@ -446,9 +476,18 @@ public final class KnockoutInteractions implements Listener {
             } catch (RuntimeException rollback) {
                 failure.addSuppressed(rollback);
             }
-            plugin.getLogger().log(java.util.logging.Level.SEVERE, "LOOT_FAULT disabled until restart; inspect actor="
-                    + search.actor + " target=" + search.target + " slot=" + slot, failure);
-            for (Search active : new ArrayList<>(searches.values())) endSearch(active, true);
+            latchFault(search, slot, failure);
+            return;
+        }
+        try {
+            // Request both player saves before retiring the pending record.
+            // These are independent server saves, not an atomic two-player commit.
+            target.saveData();
+            actor.saveData();
+            journal.complete();
+        } catch (java.io.IOException | RuntimeException failure) {
+            // The in-memory transfer has completed; do not blindly reverse a partially saved transfer.
+            latchFault(search, slot, failure);
             return;
         }
         if (flag("looting.audit-log", true)) {
@@ -456,6 +495,37 @@ public final class KnockoutInteractions implements Listener {
                     + " slot=" + slot + " item=" + actual.getType() + " amount=" + moved);
         }
         refresh(search, target);
+    }
+
+    private void latchFault(Search search, int slot, Exception failure) {
+        lootFault = true;
+        plugin.getLogger().log(java.util.logging.Level.SEVERE,
+                "LOOT_FAULT: review journal before restart; actor=" + search.actor + " target=" + search.target + " slot=" + slot, failure);
+        for (Search active : new ArrayList<>(searches.values())) endSearch(active, true);
+    }
+
+    private static java.util.Properties evidence(Search search, int slot, ItemStack expected, ItemStack remainder,
+                                                  ItemStack[] before, ItemStack[] after) {
+        java.util.Properties record = new java.util.Properties();
+        record.setProperty("id", UUID.randomUUID().toString());
+        record.setProperty("created-at", java.time.Instant.now().toString());
+        record.setProperty("actor", search.actor.toString());
+        record.setProperty("target", search.target.toString());
+        record.setProperty("source.slot", Integer.toString(slot));
+        record.setProperty("source.before", encode(expected));
+        record.setProperty("source.after", encode(remainder));
+        for (int i = 0; i < before.length; i++) {
+            if (!sameItem(before[i], after[i])) {
+                record.setProperty("destination." + i + ".before", encode(before[i]));
+                record.setProperty("destination." + i + ".after", encode(after[i]));
+            }
+        }
+        return record;
+    }
+
+    private static String encode(ItemStack item) {
+        return item == null || item.getType().isAir() ? "EMPTY"
+                : java.util.Base64.getEncoder().encodeToString(item.serializeAsBytes());
     }
 
     private static ItemStack[] copyStorage(ItemStack[] items) {

@@ -151,7 +151,7 @@ public final class SelfReviveManager implements Listener {
         if (!plugin.getConfig().getBoolean("gameplay.self-revive.auto-start", true)) {
             return;
         }
-        for (Player player : plugin.getServer().getOnlinePlayers()) {
+        for (Player player : knockoutManager.activePlayers()) {
             if (!sessions.containsKey(player.getUniqueId()) && matchesItem(player)) {
                 tryStart(player, false);
             }

@@ -2,6 +2,14 @@
 
 Semua perubahan penting CdrKnockout dicatat di file ini.
 
+## [1.1.0-RC2] - 2026-12-14
+
+- Durable pre-transfer intent journal with exact affected item snapshots, explicit player save requests and pending-review lock across restarts.
+- Never replay uncertain inventory transfers; retain latest completed evidence and operator recovery instructions.
+- Passive channels target active KOs only; revive/execution candidates scoped to nearby players. Carry/search ticker sleeps when idle.
+- KO persistence avoids unchanged saves, strictly rejects invalid files rather than silently rewriting them, and forces temporary YAML contents before rename.
+- Doctor reports journal status and interaction ticker activity. No configuration schema change; live performance and crash injection qualification pending.
+
 ## [1.1.0-RC1] - 2026-12-14
 
 - Conservative WorldGuard/GriefPrevention interaction guard, with fail-closed installed-hook errors.

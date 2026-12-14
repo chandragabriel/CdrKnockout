@@ -60,6 +60,17 @@ public final class KnockoutManager {
         this.poseEngine = poseEngine;
     }
 
+    /** Snapshot only active KO players; never scan the entire server for channel targets. */
+    public List<Player> activePlayers() {
+        if (sessions.isEmpty()) return List.of();
+        List<Player> players = new ArrayList<>(sessions.size());
+        for (UUID id : sessions.keySet()) {
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null && player.isOnline() && !player.isDead()) players.add(player);
+        }
+        return players;
+    }
+
     public void setInteractions(KnockoutInteractions interactions) {
         this.interactions = interactions;
     }

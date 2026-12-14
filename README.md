@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.1.0-RC1 — Security Hardening**
+Versi saat ini: **v1.1.0-RC2 — Performance & Recovery**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -188,7 +188,7 @@ mvn clean verify
 Output:
 
 ```text
-target/CdrKnockout-1.1.0-RC1.jar
+target/CdrKnockout-1.1.0-RC2.jar
 ```
 
 ## Deployment note
@@ -206,3 +206,7 @@ CdrKnockout menggunakan **MENKIESTES SOFTWARE LICENSE v1.0**. Implementasi dibua
 ## RC1 security qualification
 
 See [security hardening](docs/SECURITY-RC1.md). RC1 is a test candidate, not production-certified. Default region policy blocks carry and looting inside named WorldGuard regions or GriefPrevention claims. Custom PDC items are protected by default.
+
+## RC2 performance and recovery
+
+See [recovery procedure and limitations](docs/RECOVERY-RC2.md). Unresolved loot journals block looting across restarts; no automatic replay. Passive channel scans are limited to active KO targets and nearby players. RC2 remains a release candidate.
