@@ -28,6 +28,7 @@ import dev.cadera.cdrknockout.revive.ReviveManager;
 import dev.cadera.cdrknockout.revive.ReviveHud;
 import dev.cadera.cdrknockout.util.Messages;
 import dev.cadera.cdrknockout.util.ConfigSync;
+import dev.cadera.cdrknockout.gameplay.MedicalService;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -40,6 +41,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
     private ClientPlatformResolver platformResolver;
     private PoseEngine poseEngine;
     private KnockoutManager knockoutManager;
+    private MedicalService medical;
     private ReviveManager reviveManager;
     private ReviveHud reviveHud;
     private ExecutionManager executionManager;
@@ -87,6 +89,11 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
         knockoutManager.setReviveManager(reviveManager);
         axGravesCompatibility = new AxGravesCompatibility(this, knockoutManager);
 
+        medical = new MedicalService(this, knockoutManager);
+        knockoutManager.setMedicalService(medical);
+        getServer().getPluginManager().registerEvents(medical, this);
+        java.util.Objects.requireNonNull(getCommand("medis")).setExecutor(medical);
+        medical.start();
         knockoutManager.start();
         reviveManager.start();
         executionManager.start();
@@ -181,6 +188,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (medical != null) medical.stop();
         if (interactions != null) interactions.shutdown();
         if (licenseGuard != null) {
             licenseGuard.stopMonitoring();
@@ -244,6 +252,7 @@ public final class CdrKnockoutPlugin extends JavaPlugin {
         }
         if (knockoutManager != null) {
             knockoutManager.onReload();
+            if (medical != null) medical.reload();
         }
         if (axGravesCompatibility != null) {
             axGravesCompatibility.reload();

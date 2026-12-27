@@ -1,7 +1,7 @@
-# CdrKnockout v1.1.0-RC4 — Carry Compatibility
+# CdrKnockout v1.2.0-RC1 — Medical RP
 # Paper 1.21.11 + Java 21
 
-config-version: 4
+config-version: 5
 debug: false
 
 # Production hardening and operator diagnostics.
@@ -33,6 +33,8 @@ knockout:
     - KILL
 
   worlds:
+    # Always excluded, even with mode ALL.
+    excluded: [lobby]
     mode: ALL
     list: []
 
@@ -263,6 +265,9 @@ stability:
     enabled: true
     autosave-ticks: 40
     offline-time-counts: true
+    wait-for-authme: true
+    # Only recover these sessions in their own world at the gateway destination.
+    gateway-worlds: [worldrp]
     restore-anchor-on-join: true
     join-recovery-delay-ticks: 2
     missing-world-policy: CURRENT
@@ -325,6 +330,18 @@ gameplay:
     enabled: true
     require-role-permission: true
     role-permission: cdrknockout.medic
+
+    # Separate toggles for the RP modules. Existing medkit settings are unchanged.
+    injury:
+      enabled: true
+      duration-seconds: 90
+      speed-reduction-percent: 15
+    examination:
+      enabled: true
+      range: 4.0
+    hospital:
+      # Requires /medis setrs in each desired world. Only applies to bleedout.
+      enabled: true
 
     medkit:
       enabled: true
