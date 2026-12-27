@@ -39,9 +39,9 @@ public final class MedicalService implements Listener, TabExecutor {
         this.speed = speed;
         this.plugin = plugin;
         this.ko = ko;
-        until = new NamespacedKey(plugin, "injury_until");
-        cause = new NamespacedKey(plugin, "medical_cause");
-        pending = new NamespacedKey(plugin, "hospital_pending");
+        until = new NamespacedKey("cdrknockout", "injury_until");
+        cause = new NamespacedKey("cdrknockout", "medical_cause");
+        pending = new NamespacedKey("cdrknockout", "hospital_pending");
         file = new File(plugin.getDataFolder(), "hospitals.yml");
     }
 
