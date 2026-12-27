@@ -4,6 +4,9 @@ import dev.cadera.cdrknockout.CdrKnockoutPlugin;
 import dev.cadera.cdrknockout.platform.PoseEngine;
 import dev.cadera.cdrknockout.util.Messages;
 import java.util.*;
+import dev.cadera.cdrknockout.listener.KnockoutListener;
+import org.bukkit.event.entity.EntityMountEvent;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.*;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -142,5 +145,130 @@ class KnockoutIntegrationTest {
         }
         verifyNoInteractions(plugins);
         verify(store, never()).has(any(UUID.class));
+    }
+
+    private BukkitScheduler scheduler(Deque<Runnable> tasks) {
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+        when(plugin.getServer().getScheduler()).thenReturn(scheduler);
+        when(plugin.getServer().getPlayer(id)).thenReturn(player);
+        when(scheduler.runTask(eq(plugin), any(Runnable.class))).thenAnswer(call -> {
+            tasks.addLast(call.getArgument(1));
+            return null;
+        });
+        return scheduler;
+    }
+
+    private void enableAuthFixture() {
+        Plugin auth = mock(Plugin.class);
+        when(auth.isEnabled()).thenReturn(true);
+        when(plugins.getPlugin("AuthMe")).thenReturn(auth);
+    }
+
+    @Test void loginInLobbyThenRtpRecoversOnceAtFinalDestination() {
+        Deque<Runnable> tasks = new ArrayDeque<>();
+        scheduler(tasks);
+        enableAuthFixture();
+        persisted();
+        when(world.getName()).thenReturn("lobby");
+        assertFalse(manager.recoverPlayer(player));
+        when(player.hasPermission("fixture.authenticated")).thenReturn(true);
+        assertFalse(manager.recoverPlayer(player));
+        when(world.getName()).thenReturn("worldrp");
+        manager.handleUnexpectedWorldChange(player);
+        manager.handleUnexpectedWorldChange(player);
+        when(player.getLocation()).thenReturn(new Location(world, 81, 75, -42));
+        assertEquals(2, tasks.size());
+        tasks.removeFirst().run();
+        tasks.removeFirst().run();
+        assertEquals(-42d, manager.getSession(player).anchor().getZ());
+        verify(store, times(1)).flushNow();
+        verify(player, never()).teleport(any(Location.class));
+    }
+
+    @Test void pendingAuthRetriesAfterTwentyTicksWithoutWorldSwitch() {
+        BukkitScheduler scheduler = scheduler(new ArrayDeque<>());
+        var ticker = org.mockito.ArgumentCaptor.forClass(Runnable.class);
+        enableAuthFixture();
+        persisted();
+        when(player.getLocation()).thenReturn(new Location(world, 13, 71, -3));
+        manager.start();
+        verify(scheduler).runTaskTimer(eq(plugin), ticker.capture(), eq(1L), eq(5L));
+        assertFalse(manager.recoverPlayer(player));
+        when(player.hasPermission("fixture.authenticated")).thenReturn(true);
+        for (int i = 0; i < 3; i++) ticker.getValue().run();
+        assertFalse(manager.isKnocked(player));
+        ticker.getValue().run();
+        assertTrue(manager.isKnocked(player));
+    }
+
+    @Test void expiredKoOnlyKillsAfterRpEntryAndOnlyOnce() {
+        Deque<Runnable> tasks = new ArrayDeque<>();
+        scheduler(tasks);
+        persisted();
+        when(store.get(id)).thenReturn(new KnockoutPersistence.StoredSession(id, 1L, 2L,
+                "worldrp", 9, 70, 21, 0f, 0f, false, false, Map.of(), Set.of(), 0L));
+        when(world.getName()).thenReturn("lobby");
+        assertFalse(manager.recoverPlayer(player));
+        assertTrue(tasks.isEmpty());
+        verify(player, never()).setHealth(0d);
+        when(world.getName()).thenReturn("worldrp");
+        when(player.getLocation()).thenReturn(new Location(world, 13, 71, -3));
+        assertTrue(manager.recoverPlayer(player));
+        tasks.removeFirst().run();
+        assertFalse(manager.giveUp(player));
+        tasks.removeFirst().run();
+        verify(player, times(1)).setHealth(0d);
+        verify(store, times(1)).remove(id);
+        assertTrue(tasks.isEmpty());
+    }
+
+    @Test void oldDeathCallbackCannotKillReconnectedPlayer() {
+        Deque<Runnable> tasks = new ArrayDeque<>();
+        scheduler(tasks);
+        persisted();
+        when(player.getLocation()).thenReturn(new Location(world, 13, 71, -3));
+        assertTrue(manager.recoverPlayer(player));
+        assertTrue(manager.forceDeath(player));
+        manager.cleanupQuit(player);
+        assertTrue(manager.recoverPlayer(player));
+        tasks.removeFirst().run();
+        assertTrue(manager.isKnocked(player));
+        assertFalse(manager.isDeathInProgress(player));
+        verify(player, never()).setHealth(0d);
+    }
+
+    @Test void reviveClearsStoredSessionOnceAndAllowsCarryAgain() {
+        persisted();
+        when(player.getLocation()).thenReturn(new Location(world, 13, 71, -3));
+        assertTrue(manager.recoverPlayer(player));
+        assertTrue(manager.revive(player, 6, 0));
+        verify(store).remove(id);
+        when(store.has(id)).thenReturn(false);
+        assertFalse(manager.revive(player, 6, 0));
+        verify(player, times(1)).setHealth(6d);
+        assertTrue(manager.isExternalCarryAllowed(player));
+    }
+
+    @Test void externalMountRequiresBothParticipantsHealthyAndLoggedIn() {
+        enableAuthFixture();
+        Player other = mock(Player.class);
+        when(other.isOnline()).thenReturn(true);
+        when(other.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(other.hasPermission("fixture.authenticated")).thenReturn(true);
+        KnockoutListener listener = new KnockoutListener(plugin, manager, null, null, null);
+        EntityMountEvent event = mock(EntityMountEvent.class);
+        when(event.getMount()).thenReturn(other);
+        when(event.getEntity()).thenReturn(player);
+        listener.onPlayerMount(event);
+        verify(event).setCancelled(true);
+        when(player.hasPermission("fixture.authenticated")).thenReturn(true);
+        listener.onPlayerMount(event);
+        verify(event, times(1)).setCancelled(true);
+        persisted();
+        listener.onPlayerMount(event);
+        when(event.getMount()).thenReturn(player);
+        when(event.getEntity()).thenReturn(other);
+        listener.onPlayerMount(event);
+        verify(event, times(3)).setCancelled(true);
     }
 }
