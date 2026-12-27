@@ -11,7 +11,7 @@ permissions:
 jobs:
   runtime:
     # Explicit acceptance for this one disposable run only.
-    if: github.event.created == true && github.run_attempt == 1
+    if: github.event.before == '01d853e515c9eefdd5909cd3ae5e44781f8b138e' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
