@@ -154,6 +154,11 @@ public final class KnockoutListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
+    public void onRespawn(org.bukkit.event.player.PlayerRespawnEvent event) {
+        plugin.getServer().getScheduler().runTask(plugin, () -> manager.ensureRecovered(event.getPlayer()));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onJoin(PlayerJoinEvent event) {
         long delay = Math.max(1L, plugin.getConfig().getLong(
                 "stability.persistence.join-recovery-delay-ticks",
