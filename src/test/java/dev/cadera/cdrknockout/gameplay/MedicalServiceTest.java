@@ -17,7 +17,8 @@ import static org.mockito.Mockito.*;
 
 class MedicalServiceTest {
     @TempDir Path dir;
-    final CdrKnockoutPlugin plugin = mock(CdrKnockoutPlugin.class);
+    final CdrKnockoutPlugin plugin = mock(CdrKnockoutPlugin.class, call ->
+            call.getMethod().getName().equals("getNamespace") ? "cdrknockout" : RETURNS_DEFAULTS.answer(call));
     final KnockoutManager ko = mock(KnockoutManager.class);
     final InjurySpeed speed = mock(InjurySpeed.class);
     final YamlConfiguration config = new YamlConfiguration();
