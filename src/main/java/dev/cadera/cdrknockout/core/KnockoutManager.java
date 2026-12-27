@@ -3,6 +3,7 @@ package dev.cadera.cdrknockout.core;
 import dev.cadera.cdrknockout.CdrKnockoutPlugin;
 import dev.cadera.cdrknockout.platform.PoseEngine;
 import dev.cadera.cdrknockout.gameplay.SelfReviveManager;
+import dev.cadera.cdrknockout.gameplay.MedicalService;
 import dev.cadera.cdrknockout.gameplay.KnockoutInteractions;
 import dev.cadera.cdrknockout.execution.ExecutionManager;
 import dev.cadera.cdrknockout.revive.ReviveManager;
@@ -42,6 +43,11 @@ public final class KnockoutManager {
     private final Set<UUID> waitingForAuth = new HashSet<>();
     private int retryTicks;
     private KnockoutRules rules;
+    private MedicalService medical;
+
+    public void setMedicalService(MedicalService medical) {
+        this.medical = medical;
+    }
 
     public boolean authenticated(Player player) {
         return auth.ready(player);
@@ -391,6 +397,7 @@ public final class KnockoutManager {
             return false;
         }
 
+        if (medical != null) medical.knocked(player, cause);
         persistence.track(session);
         persistence.flushNow();
 
@@ -488,6 +495,7 @@ public final class KnockoutManager {
         if (resistanceSeconds > 0) {
             player.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, resistanceSeconds * 20, 1, false, false, true));
         }
+        if (medical != null) medical.revived(player);
         messages.sendLifecycle(player, "player-revived");
         debug("Revived: " + player.getName());
         return true;
@@ -551,7 +559,12 @@ public final class KnockoutManager {
         debug("Real death pass-through: " + player.getName() + " reason=" + reason);
 
         if (!player.isDead()) {
-            player.setHealth(0.0D);
+            if (medical != null) medical.beforeDeath(player, reason);
+            try {
+                player.setHealth(0.0D);
+            } finally {
+                if (medical != null) medical.afterDeath(player);
+            }
         }
 
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> deathInProgress.remove(uuid), 2L);

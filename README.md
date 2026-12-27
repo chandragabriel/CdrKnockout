@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.1.0-RC6 — World rules & damage processing**
+Versi saat ini: **v1.2.0-RC1 — Medical RP**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -233,3 +233,13 @@ Live test masih diperlukan di Paper dengan AuthMe, CdrVpRTP dan PlayerCarry. Cob
 Gunakan `/cdrko reload` setelah mengubah daftar world, gateway, gamemode, penyebab damage dan ambang peringatan. Aturan baru berlaku untuk KO berikutnya dan pemulihan berikutnya. Sesi aktif tetap berjalan hingga selesai. Pengecualian world selalu didahulukan untuk KO normal.
 
 Pemeriksaan damage ringan pada manager melewati AuthMe, inventory, dan filter world. Tes integrasi menjalankan manager dengan YAML asli dan mock Paper. Simulasi 100 pemain × 20 hit menguji jumlah panggilan pada jalur ini saja. Pengukuran TPS dan pengujian langsung AuthMe, PlayerCarry, serta Skript masih diperlukan.
+
+## 1.2.0-RC1 — Medis
+
+Backup folder plugin sebelum upgrade. ConfigSync menambahkan pengaturan baru dan menaikkan config-version ke 5. Untuk rollback gunakan backup config versi 4 bersama JAR RC6.
+
+- Setelah revive, kecepatan jalan berkurang 15% selama 90 detik. Waktu tetap berjalan saat offline. Modifier terpisah dari carry dan tidak aktif di world yang dikecualikan.
+- `/medis status` menampilkan status sendiri. Dokter dengan izin `cdrknockout.medic` dapat memakai `/medis periksa <nama>` dan `/medis rawat <nama>`. Jarak default 4 blok dan pasien harus terlihat. Rawat menghapus cedera setelah revive tanpa menambah HP atau memakai item. Medkit revive tetap terpisah.
+- Admin dengan `cdrknockout.hospital.admin` berdiri di lantai blok penuh dengan dua blok udara dan menjalankan `/medis setrs`. Satu titik per UUID world tersimpan di hospitals.yml. Gunakan `/medis hapusrs` untuk menghapus titik di world saat ini.
+- Hanya kematian karena waktu KO habis yang diarahkan ke RS saat respawn. Giveup, kematian biasa dan eksekusi tetap mengikuti aturan respawn server. Tanpa titik valid atau jika autentikasi belum selesai, lokasi respawn semula dipertahankan. Tidak mengubah drops atau inventory.
+- Atur `gameplay.medical.injury.enabled`, `examination.enabled`, dan `hospital.enabled` di bagian yang sama lalu `/cdrko reload`. Modul memakai role-permission dan require-role-permission dari gameplay.medical. Uji dengan dua pemain dan item percobaan sebelum membuka ke publik.

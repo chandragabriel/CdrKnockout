@@ -34,7 +34,14 @@ commands:
     usage: /medkit <player> [amount]
     permission: cdrknockout.medkit.give
 
+  medis:
+    description: Periksa cedera, rawat pasien dan kelola titik rumah sakit.
+    usage: /medis <status|periksa|rawat|setrs|hapusrs> [pemain]
+
 permissions:
+  cdrknockout.hospital.admin:
+    description: Mengatur titik respawn rumah sakit per world.
+    default: op
   cdrknockout.command:
     default: op
   cdrknockout.command.reload:
