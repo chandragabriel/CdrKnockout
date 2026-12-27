@@ -41,6 +41,7 @@ public final class KnockoutManager {
     private final AuthMeGate auth;
     private final Set<UUID> waitingForAuth = new HashSet<>();
     private int retryTicks;
+    private KnockoutRules rules;
 
     public boolean authenticated(Player player) {
         return auth.ready(player);
@@ -63,6 +64,7 @@ public final class KnockoutManager {
     ) {
         this.plugin = plugin;
         this.auth = new AuthMeGate(plugin);
+        this.rules = KnockoutRules.read(plugin.getConfig());
         this.messages = messages;
         this.persistence = persistence;
         this.poseEngine = poseEngine;
@@ -201,6 +203,7 @@ public final class KnockoutManager {
     }
 
     public void onReload() {
+        rules = KnockoutRules.read(plugin.getConfig());
         if (persistence.enabled()) {
             for (KnockoutSession session : sessions.values()) {
                 persistence.track(session);
@@ -253,7 +256,7 @@ public final class KnockoutManager {
         boolean ready = enabled && authenticated(player);
         if (enabled && !ready) waitingForAuth.add(id);
         RecoveryPolicy policy = RecoveryPolicy.decide(enabled, ready, player.getWorld().getName(),
-                stored.worldName(), plugin.getConfig().getStringList("stability.persistence.gateway-worlds"),
+                stored.worldName(), rules.gateways(),
                 plugin.getConfig().getBoolean("stability.persistence.restore-anchor-on-join", true));
         if (policy == RecoveryPolicy.WAIT) return false;
         Location anchor = policy == RecoveryPolicy.CURRENT ? player.getLocation() : resolveRecoveryAnchor(player, stored);
@@ -324,13 +327,15 @@ public final class KnockoutManager {
         if (isKnocked(player) || isDeathInProgress(player) || player.isDead()) {
             return false;
         }
+        double effectiveLife = Math.max(0.0D, player.getHealth()) + Math.max(0.0D, player.getAbsorptionAmount());
+        if (!(event.getFinalDamage() + 1.0E-7D >= effectiveLife)) return false;
         if (persistence.has(player.getUniqueId())) {
             return false;
         }
         if (player.hasPermission("cdrknockout.bypass")) {
             return false;
         }
-        if (!isWorldEnabled(player.getWorld()) || !authenticated(player)) {
+        if (!isWorldEnabled(player.getWorld())) {
             return false;
         }
         if (isIgnoredGameMode(player.getGameMode())) {
@@ -343,8 +348,7 @@ public final class KnockoutManager {
             return false;
         }
 
-        double effectiveLife = Math.max(0.0D, player.getHealth()) + Math.max(0.0D, player.getAbsorptionAmount());
-        return event.getFinalDamage() + 1.0E-7D >= effectiveLife;
+        return authenticated(player);
     }
 
     public boolean knockout(Player player, EntityDamageEvent.DamageCause cause, boolean force) {
@@ -629,17 +633,7 @@ public final class KnockoutManager {
     }
 
     public boolean isWorldEnabled(World world) {
-        if (world == null || plugin.getConfig().getStringList("knockout.worlds.excluded").stream()
-                .anyMatch(name -> name.equalsIgnoreCase(world.getName()))) return false;
-        String mode = plugin.getConfig().getString("knockout.worlds.mode", "ALL");
-        mode = mode == null ? "ALL" : mode.toUpperCase(Locale.ROOT);
-        List<String> configured = plugin.getConfig().getStringList("knockout.worlds.list");
-        boolean listed = configured.stream().anyMatch(name -> name.equalsIgnoreCase(world.getName()));
-        return switch (mode) {
-            case "WHITELIST" -> listed;
-            case "BLACKLIST" -> !listed;
-            default -> true;
-        };
+        return world != null && rules.allows(world.getName());
     }
 
     public boolean isInternalTeleport(Player player) {
@@ -724,8 +718,9 @@ public final class KnockoutManager {
 
     private void tick() {
         // The main task runs every five ticks. Only retry online, pending logins.
-        retryTicks += 5;
-        if (retryTicks >= 20) {
+        if (sessions.isEmpty() && waitingForAuth.isEmpty()) return;
+        retryTicks = waitingForAuth.isEmpty() ? 0 : retryTicks + 5;
+        if (retryTicks >= 20 && !waitingForAuth.isEmpty()) {
             retryTicks = 0;
             for (UUID id : new ArrayList<>(waitingForAuth)) {
                 waitingForAuth.remove(id);
@@ -733,6 +728,7 @@ public final class KnockoutManager {
                 if (pending != null) ensureRecovered(pending);
             }
         }
+        if (sessions.isEmpty()) return;
         long now = System.currentTimeMillis();
         for (UUID uuid : new ArrayList<>(sessions.keySet())) {
             KnockoutSession session = sessions.get(uuid);
@@ -796,11 +792,7 @@ public final class KnockoutManager {
         }
 
         if (plugin.getConfig().getBoolean("knockout.bleedout.warnings.enabled", true)) {
-            List<Integer> thresholds = plugin.getConfig().getIntegerList("knockout.bleedout.warnings.thresholds-seconds");
-            if (thresholds.isEmpty()) {
-                thresholds = List.of(30, 10, 5);
-            }
-            for (int threshold : thresholds) {
+            for (int threshold : rules.thresholds()) {
                 if (threshold > 0 && remaining == threshold && session.markWarningSent(threshold)) {
                     sendBleedoutWarning(player, threshold);
                 }
@@ -1017,15 +1009,11 @@ public final class KnockoutManager {
     }
 
     private boolean isIgnoredGameMode(GameMode gameMode) {
-        return plugin.getConfig().getStringList("knockout.ignored-gamemodes")
-                .stream()
-                .anyMatch(value -> value.equalsIgnoreCase(gameMode.name()));
+        return rules.ignoredModes().contains(gameMode.name());
     }
 
     private boolean isIgnoredDamageCause(EntityDamageEvent.DamageCause cause) {
-        return plugin.getConfig().getStringList("knockout.ignored-damage-causes")
-                .stream()
-                .anyMatch(value -> value.equalsIgnoreCase(cause.name()));
+        return rules.ignoredCauses().contains(cause.name());
     }
 
     private boolean hasTotem(Player player) {

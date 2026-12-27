@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.1.0-RC5 — AuthMe & RP recovery**
+Versi saat ini: **v1.1.0-RC6 — World rules & damage processing**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -227,3 +227,9 @@ PlayerCarry 1.5-vephilim uses the optional Bukkit service capability `isExternal
 - Timer mengikuti offline-time-counts termasuk selama di Lobby. Jika kedaluwarsa, kematian diproses saat sesi dipulihkan. Jangan hapus folder data. Backup lalu restart server setelah mengganti JAR.
 
 Live test masih diperlukan di Paper dengan AuthMe, CdrVpRTP dan PlayerCarry. Coba relog KO sebelum/sesudah timer, login lambat, mati di lobby, masuk RP lewat resume/RTP, restart saat menunggu, carry sebelum/sesudah login, disconnect ketika digendong dan cek inventory serta grave tepat satu kali.
+
+## RC6 — World rules & damage processing
+
+Gunakan `/cdrko reload` setelah mengubah daftar world, gateway, gamemode, penyebab damage dan ambang peringatan. Aturan baru berlaku untuk KO berikutnya dan pemulihan berikutnya. Sesi aktif tetap berjalan hingga selesai. Pengecualian world selalu didahulukan untuk KO normal.
+
+Pemeriksaan damage ringan pada manager melewati AuthMe, inventory, dan filter world. Tes integrasi menjalankan manager dengan YAML asli dan mock Paper. Simulasi 100 pemain × 20 hit menguji jumlah panggilan pada jalur ini saja. Pengukuran TPS dan pengujian langsung AuthMe, PlayerCarry, serta Skript masih diperlukan.
