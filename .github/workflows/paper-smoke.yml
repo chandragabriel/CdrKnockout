@@ -1,4 +1,4 @@
-name: Paper runtime smoke (isolated RC3)
+name: Paper runtime smoke (isolated RC6)
 
 on:
   workflow_dispatch:
@@ -32,24 +32,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Fetch exact qualified RC3 artifact
+      - name: Fetch exact qualified RC6 artifact
         uses: actions/download-artifact@v4
         with:
-          name: CdrKnockout-1.1.0-RC3
-          run-id: '49308449868'
+          name: CdrKnockout-1.1.0-RC6
+          run-id: '52072591528'
           github-token: ${{ github.token }}
           path: target/candidate
+      - name: Verify candidate SHA-256
+        run: echo "0c221a1b736e7148b17c13de7082404eb96587bd2eef6c0b6c9ae97a5ce77456  target/candidate/CdrKnockout-1.1.0-RC6.jar" | sha256sum -c -
       - name: Fetch and verify Paper
         env:
           PAPER_BUILD: ${{ inputs.paper_build }}
         run: python3 tools/fetch_smoke_paper.py target/paper.jar target/paper-selection.json
       - name: Execute isolated runtime qualification
-        run: python3 tools/paper_smoke.py --paper target/paper.jar --plugin target/candidate/CdrKnockout-1.1.0-RC3.jar --workdir target/paper-smoke --accept-eula
+        run: python3 tools/paper_smoke.py --paper target/paper.jar --plugin target/candidate/CdrKnockout-1.1.0-RC6.jar --workdir target/paper-smoke --accept-eula
       - name: Upload smoke evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: CdrKnockout-RC3-Paper-Smoke-${{ github.run_id }}
+          name: CdrKnockout-RC6-Paper-Smoke-${{ github.run_id }}
           path: |
             target/paper-selection.json
             target/paper-smoke/evidence/

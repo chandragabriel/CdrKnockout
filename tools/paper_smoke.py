@@ -53,7 +53,7 @@ result = {
     "process_kill_during_transfer": "NOT_RUN", "load_benchmark": "NOT_RUN",
 }
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-VERSION = "1.1.0-RC3"
+VERSION = "1.1.0-RC6"
 
 class PaperProcess:
     def __init__(self, label):
@@ -143,10 +143,15 @@ try:
     missing, count = re.subn(r"(?m)^  search-duration-seconds: 3(?:\.0)?\s*$",
                              "  search-duration-seconds: 4.25", missing)
     assert count == 1, "Expected default search duration"
+    missing, count = re.subn(r"(?m)^    gateway-worlds:[ \t]*(?:\[worldrp\]|\n[ ]+- worldrp)[ \t]*$", "    gateway-worlds: [worldrp, arena_rp]", missing)
+    assert count == 1
+    missing, count = re.subn(r"(?m)^    excluded:[ \t]*(?:\[lobby\]|\n[ ]+- lobby)[ \t]*$", "    excluded: [lobby, hub_rc6]", missing)
+    assert count == 1
     config.write_text(missing)
     active.command("cdrko reload", "Config dan messages berhasil direload.")
     assert re.search(r"(?m)^  protect-custom-items: true\s*$", config.read_text())
     assert re.search(r"(?m)^  search-duration-seconds: 4\.25\s*$", config.read_text())
+    assert "hub_rc6" in config.read_text() and "arena_rp" in config.read_text()
     assert any(p.read_text() == missing for p in (data / "config-backups").glob("*/config.yml"))
     mark(case)
 

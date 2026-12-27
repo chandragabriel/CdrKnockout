@@ -1,11 +1,11 @@
-# CdrKnockout 1.1.0-RC3 — production gate
+# CdrKnockout 1.1.0-RC6 — production gate
 
 CI regression evidence is not a live certification. Run the candidate on an isolated, licensed test installation with disposable player data and the same Paper 1.21.11 build, Java 21 and protection/grave plugin versions as production. Keep existing production JAR/data backed up. Custom Java HUD is optional.
 
 ## Record environment
 
 - Exact JAR SHA-256, Paper build, Java version, hardware, disk, plugin versions and config.
-- Baseline RC2 or current production measurements; test RC3 under equivalent conditions.
+- Baseline RC5 or current production measurements; test RC6 under equivalent conditions.
 - Capture console logs and /cdrko doctor before and after. Doctor intentionally warns live qualification is not certified.
 
 ## Mandatory live cases (initial status: NOT RUN)
@@ -14,6 +14,8 @@ CI regression evidence is not a live certification. Run the candidate on an isol
 |---|---|---|
 | KO-01 | lethal damage, countdown, revive, execution, giveup, totem | correct KO/death events, unchanged inventory until real death |
 | KO-02 | relog, restart, offline timer, missing world, rejected/redirected recovery teleport | actual anchor respected, no unauthorized teleport, correct timer |
+| RP-01 | Disconnect while KO, log in slowly via AuthMe, stay in lobby, return via CdrVpRTP before and after resume limit | No forced RP teleport or death in lobby. Restore at actual destination once. Expired KO resolves only in RP |
+| RP-02 | PlayerCarry before login, healthy carry, KO mid-carry, managed carry, drop and rejoin | No stale mounts, duplicate transfers or speed leaks |
 | CA-01 | carry, shift release, damage, death, disconnect, reload | no orphan passenger, correct anchor, speed restored |
 | CA-02 | dismount, border, portal, flight, vehicle, obstruction, another passenger | no prohibited movement or stuck pose |
 | LO-01 | full/partial inventory, stack metadata, armor/offhand, PDC denylist | exact item totals, no unintended deposit |
