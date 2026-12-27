@@ -187,6 +187,7 @@ public final class KnockoutInteractions implements Listener {
     private boolean live(Player p) { return p != null && p.isOnline() && !p.isDead(); }
     private boolean actorValid(Player p) {
         return live(p) && !knockout.isKnocked(p) && !knockout.hasPersistedKnockout(p)
+                && knockout.authenticated(p)
                 && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)
                 && !p.isInsideVehicle() && !p.isFlying() && !p.isGliding();
     }

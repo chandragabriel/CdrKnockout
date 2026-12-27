@@ -38,6 +38,13 @@ public final class KnockoutManager {
     private final CdrKnockoutPlugin plugin;
     private final Messages messages;
     private final KnockoutPersistence persistence;
+    private final AuthMeGate auth;
+    private final Set<UUID> waitingForAuth = new HashSet<>();
+    private int retryTicks;
+
+    public boolean authenticated(Player player) {
+        return auth.ready(player);
+    }
     private final PoseEngine poseEngine;
     private final Map<UUID, KnockoutSession> sessions = new HashMap<>();
     private final Set<UUID> deathInProgress = new HashSet<>();
@@ -55,6 +62,7 @@ public final class KnockoutManager {
             PoseEngine poseEngine
     ) {
         this.plugin = plugin;
+        this.auth = new AuthMeGate(plugin);
         this.messages = messages;
         this.persistence = persistence;
         this.poseEngine = poseEngine;
@@ -79,7 +87,7 @@ public final class KnockoutManager {
     public boolean isExternalCarryAllowed(Player player) {
         return player != null && player.isOnline() && !player.isDead()
                 && !isKnocked(player) && !hasPersistedKnockout(player) && !isDeathInProgress(player)
-                && !interactionBusy(player)
+                && authenticated(player) && !interactionBusy(player)
                 && (reviveManager == null || (!reviveManager.isReviver(player) && !reviveManager.isTargetBeingRevived(player)))
                 && (executionManager == null || (!executionManager.isExecutor(player) && !executionManager.isTargetBeingExecuted(player)))
                 && (selfReviveManager == null || !selfReviveManager.isSelfReviving(player));
@@ -185,6 +193,7 @@ public final class KnockoutManager {
             }
         }
 
+        waitingForAuth.clear();
         sessions.clear();
         deathInProgress.clear();
         internalTeleports.clear();
@@ -238,7 +247,17 @@ public final class KnockoutManager {
             return false;
         }
 
-        Location anchor = resolveRecoveryAnchor(player, stored);
+        UUID id = player.getUniqueId();
+        waitingForAuth.remove(id);
+        boolean enabled = isWorldEnabled(player.getWorld());
+        boolean ready = enabled && authenticated(player);
+        if (enabled && !ready) waitingForAuth.add(id);
+        RecoveryPolicy policy = RecoveryPolicy.decide(enabled, ready, player.getWorld().getName(),
+                stored.worldName(), plugin.getConfig().getStringList("stability.persistence.gateway-worlds"),
+                plugin.getConfig().getBoolean("stability.persistence.restore-anchor-on-join", true));
+        if (policy == RecoveryPolicy.WAIT) return false;
+        Location anchor = policy == RecoveryPolicy.CURRENT ? player.getLocation() : resolveRecoveryAnchor(player, stored);
+        if (anchor != null && !isWorldEnabled(anchor.getWorld())) return false;
         if (anchor == null) {
             persistence.remove(player.getUniqueId());
             persistence.flushNow();
@@ -259,10 +278,14 @@ public final class KnockoutManager {
         sessions.put(player.getUniqueId(), session);
         deathInProgress.remove(player.getUniqueId());
 
-        if (plugin.getConfig().getBoolean("stability.persistence.restore-anchor-on-join", true)) {
+        if (policy == RecoveryPolicy.RESTORE) {
             // Respect cancellation or redirection by protection plugins. Never lock a
             // recovered player to a destination that the actual teleport did not reach.
             safeTeleport(player, anchor);
+            if (getSession(player) != session || !isWorldEnabled(player.getWorld())) {
+                sessions.remove(id, session);
+                return false;
+            }
             session.updateAnchor(player.getLocation());
         } else {
             session.updateAnchor(player.getLocation());
@@ -275,7 +298,9 @@ public final class KnockoutManager {
         if (session.expiresAtMillis() != Long.MAX_VALUE && now >= session.expiresAtMillis()) {
             messages.sendLifecycle(player, "recovery-expired");
             plugin.getServer().getScheduler().runTask(plugin,
-                    () -> queueRealDeath(player, "player-bleedout", "RECOVERY_EXPIRED"));
+                    () -> {
+                        if (getSession(player) == session) queueRealDeath(player, "player-bleedout", "RECOVERY_EXPIRED");
+                    });
         } else {
             messages.sendLifecycle(player,
                     "recovery-restored",
@@ -305,7 +330,7 @@ public final class KnockoutManager {
         if (player.hasPermission("cdrknockout.bypass")) {
             return false;
         }
-        if (!isWorldEnabled(player.getWorld())) {
+        if (!isWorldEnabled(player.getWorld()) || !authenticated(player)) {
             return false;
         }
         if (isIgnoredGameMode(player.getGameMode())) {
@@ -327,7 +352,7 @@ public final class KnockoutManager {
                 || persistence.has(player.getUniqueId())) {
             return false;
         }
-        if (!force && !isWorldEnabled(player.getWorld())) {
+        if (!authenticated(player) || (!force && !isWorldEnabled(player.getWorld()))) {
             return false;
         }
 
@@ -490,7 +515,12 @@ public final class KnockoutManager {
 
         if (interactions != null) interactions.finishFor(player);
         debug("Queue real death: " + player.getName() + " reason=" + reason);
-        plugin.getServer().getScheduler().runTask(plugin, () -> executeRealDeath(uuid, messageKey, reason));
+        KnockoutSession expected = sessions.get(uuid);
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (sessions.get(uuid) == expected && deathInProgress.contains(uuid)) {
+                executeRealDeath(uuid, messageKey, reason);
+            }
+        });
         return true;
     }
 
@@ -536,11 +566,12 @@ public final class KnockoutManager {
         KnockoutSession session = sessions.remove(uuid);
         if (session != null) {
             restorePlayer(player, session);
+            persistence.remove(uuid);
         }
-        persistence.remove(uuid);
     }
 
     public void cleanupQuit(Player player) {
+        if (player != null) waitingForAuth.remove(player.getUniqueId());
         if (player == null) {
             return;
         }
@@ -598,6 +629,8 @@ public final class KnockoutManager {
     }
 
     public boolean isWorldEnabled(World world) {
+        if (world == null || plugin.getConfig().getStringList("knockout.worlds.excluded").stream()
+                .anyMatch(name -> name.equalsIgnoreCase(world.getName()))) return false;
         String mode = plugin.getConfig().getString("knockout.worlds.mode", "ALL");
         mode = mode == null ? "ALL" : mode.toUpperCase(Locale.ROOT);
         List<String> configured = plugin.getConfig().getStringList("knockout.worlds.list");
@@ -627,6 +660,7 @@ public final class KnockoutManager {
             return false;
         }
 
+        if (!isWorldEnabled(destination.getWorld())) return true;
         if (!restriction("teleport", true)) {
             session.updateAnchor(destination);
             persistence.track(session);
@@ -647,7 +681,15 @@ public final class KnockoutManager {
     }
 
     public void handleUnexpectedWorldChange(Player player) {
-        if (player == null || !isKnocked(player)) {
+        if (player == null || isInternalTeleport(player)) return;
+        if (!isKnocked(player)) {
+            if (hasPersistedKnockout(player)) {
+                plugin.getServer().getScheduler().runTask(plugin, () -> ensureRecovered(player));
+            }
+            return;
+        }
+        if (!isWorldEnabled(player.getWorld()) && persistence.enabled()) {
+            cleanupQuit(player);
             return;
         }
 
@@ -673,7 +715,7 @@ public final class KnockoutManager {
         }
 
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (player.isOnline() && isKnocked(player)) {
+            if (player.isOnline() && getSession(player) == session) {
                 safeTeleport(player, session.anchor());
                 player.sendMessage(messages.format("teleport-blocked"));
             }
@@ -681,6 +723,16 @@ public final class KnockoutManager {
     }
 
     private void tick() {
+        // The main task runs every five ticks. Only retry online, pending logins.
+        retryTicks += 5;
+        if (retryTicks >= 20) {
+            retryTicks = 0;
+            for (UUID id : new ArrayList<>(waitingForAuth)) {
+                waitingForAuth.remove(id);
+                Player pending = plugin.getServer().getPlayer(id);
+                if (pending != null) ensureRecovered(pending);
+            }
+        }
         long now = System.currentTimeMillis();
         for (UUID uuid : new ArrayList<>(sessions.keySet())) {
             KnockoutSession session = sessions.get(uuid);
