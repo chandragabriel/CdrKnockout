@@ -6,6 +6,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 required = {
+    "MenuSettingsTest": 9,
+    "MedicalServiceTest": 11,
+    "KnockoutIntegrationTest": 14,
+    "RecoveryPolicyTest": 6,
     "ConfigSyncTest": 7,
     "InteractionLocksTest": 1,
     "LootAllocationTest": 5,
