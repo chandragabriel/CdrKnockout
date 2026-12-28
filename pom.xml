@@ -3,7 +3,7 @@
 
   <groupId>store.cadera</groupId>
   <artifactId>CdrKnockout</artifactId>
-  <version>1.2.0-RC1</version>
+  <version>1.2.0-RC2</version>
   <name>CdrKnockout</name>
   <description>Release candidate for knockout, Java self-view prone pose, revive, execution, gameplay expansion, diagnostics, runtime license integrity, public API, PlaceholderAPI, Java/Bedrock compatibility, persistence, and AxGraves compatibility for Paper servers by CADERA.</description>
 

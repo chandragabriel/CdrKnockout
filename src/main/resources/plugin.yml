@@ -10,7 +10,7 @@ softdepend: [AuthMe, Vault, AuraSkills, AxGraves, Geyser-Spigot, floodgate, Plac
 commands:
   cdrko:
     description: CdrKnockout administration command.
-    usage: /cdrko <reload|knockout|revive|kill|status|compat|platform|doctor> [player]
+    usage: /cdrko <admin|reload|knockout|revive|kill|status|compat|platform|doctor> [player]
     aliases: [cdrknockout, cko]
     permission: cdrknockout.command
   giveup:
@@ -39,6 +39,14 @@ commands:
     usage: /medis <status|periksa|rawat|setrs|hapusrs> [pemain]
 
 permissions:
+  cdrknockout.command.admin:
+    description: Open the administration menu. Existing action permissions still apply.
+    default: op
+    children:
+      cdrknockout.command: true
+  cdrknockout.admin.settings:
+    description: Edit KO duration, worlds and feature switches in the administration menu.
+    default: op
   cdrknockout.hospital.admin:
     description: Mengatur titik respawn rumah sakit per world.
     default: op

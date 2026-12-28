@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.2.0-RC1 — Medical RP**
+Versi saat ini: **v1.2.0-RC2 — Medical & Admin GUI**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -243,3 +243,12 @@ Backup folder plugin sebelum upgrade. ConfigSync menambahkan pengaturan baru dan
 - Admin dengan `cdrknockout.hospital.admin` berdiri di lantai blok penuh dengan dua blok udara dan menjalankan `/medis setrs`. Satu titik per UUID world tersimpan di hospitals.yml. Gunakan `/medis hapusrs` untuk menghapus titik di world saat ini.
 - Hanya kematian karena waktu KO habis yang diarahkan ke RS saat respawn. Giveup, kematian biasa dan eksekusi tetap mengikuti aturan respawn server. Tanpa titik valid atau jika autentikasi belum selesai, lokasi respawn semula dipertahankan. Tidak mengubah drops atau inventory.
 - Atur `gameplay.medical.injury.enabled`, `examination.enabled`, dan `hospital.enabled` di bagian yang sama lalu `/cdrko reload`. Modul memakai role-permission dan require-role-permission dari gameplay.medical. Uji dengan dua pemain dan item percobaan sebelum membuka ke publik.
+
+## 1.2.0-RC2 — Menu inventory
+
+Menu chest vanilla, tanpa dependensi GUI, profesi atau resource pack. Pakai klik kiri biasa. Ikon kompas memperbarui daftar, buku di detail memperbarui waktu. Data ditampilkan saat halaman dibuka.
+
+- Dokter memakai `/medis` dengan `cdrknockout.medic` sesuai role-permission lama. Daftar menampilkan pasien KO dan cedera yang terlihat dalam jangkauan, kondisi, serta jumlah Medical Kit. Rawat hanya untuk cedera setelah revive. Pemain umum tetap mendapat status sendiri. Perintah RC1 tetap berlaku.
+- `/cdrko admin` memerlukan `cdrknockout.command.admin` dan akses perintah dasar `cdrknockout.command`. Izin admin memberi akses dasar sebagai child. Izin tindakan tetap terpisah, termasuk `cdrknockout.command.knockout`, `cdrknockout.command.revive`, `cdrknockout.command.reload` dan `cdrknockout.hospital.admin`.
+- `cdrknockout.admin.settings` mengizinkan perubahan durasi, fitur dan world. Simpan memuat ulang konfigurasi, menutup menu dan menghentikan carry serta pencarian aktif. Hindari mengaktifkan KO di lobby. Gateway RTP tetap di config. Durasi baru berlaku untuk sesi berikutnya.
+- Uji dua pemain di Paper. Periksa jarak dan izin dokter setelah menu dibuka, klik ganda, shift, drag, tombol angka, pemain logout, izin ditarik, reload dan restart. Simpan backup folder sebelum ganti JAR.

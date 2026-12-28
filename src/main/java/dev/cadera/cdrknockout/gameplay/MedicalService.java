@@ -45,7 +45,7 @@ public final class MedicalService implements Listener, TabExecutor {
         file = new File(plugin.getDataFolder(), "hospitals.yml");
     }
 
-    private boolean enabled(String module) {
+    boolean enabled(String module) {
         return plugin.getConfig().getBoolean(ROOT + "enabled", true)
                 && plugin.getConfig().getBoolean(ROOT + module + ".enabled", true);
     }
@@ -75,7 +75,7 @@ public final class MedicalService implements Listener, TabExecutor {
         bleedouts.clear();
     }
 
-    private long remaining(Player p) {
+    long remaining(Player p) {
         Long end = p.getPersistentDataContainer().get(until, PersistentDataType.LONG);
         return end == null ? 0L : Math.max(0L, end - System.currentTimeMillis());
     }
@@ -195,6 +195,13 @@ public final class MedicalService implements Listener, TabExecutor {
                 && feet.getType().isAir() && feet.getRelative(0, 1, 0).getType().isAir();
     }
 
+    String hospitalInfo(World world) {
+        if (hospitals == null) return "Periksa hospitals.yml";
+        var point = hospitals.getConfigurationSection(key(world));
+        if (point == null) return "Belum diatur";
+        return point.getInt("x") + ", " + point.getInt("y") + ", " + point.getInt("z");
+    }
+
     private String hospital(Player p, boolean remove) {
         if (!p.hasPermission(ADMIN)) return "Khusus admin rumah sakit.";
         if (hospitals == null) return "Perbaiki hospitals.yml lalu jalankan /cdrko reload.";
@@ -223,12 +230,12 @@ public final class MedicalService implements Listener, TabExecutor {
         }
     }
 
-    private boolean medic(Player p) {
+    boolean medic(Player p) {
         return !plugin.getConfig().getBoolean(ROOT + "require-role-permission", true)
                 || p.hasPermission(plugin.getConfig().getString(ROOT + "role-permission", "cdrknockout.medic"));
     }
 
-    private boolean reachable(Player actor, Player patient) {
+    boolean reachable(Player actor, Player patient) {
         if (patient == null || patient.isDead() || !actor.canSee(patient)
                 || !actor.getWorld().equals(patient.getWorld()) || !ko.authenticated(patient)) return false;
         double range = plugin.getConfig().getDouble(ROOT + "examination.range", 4);
@@ -237,7 +244,7 @@ public final class MedicalService implements Listener, TabExecutor {
                 && actor.hasLineOfSight(patient);
     }
 
-    private String status(Player p) {
+    String status(Player p) {
         String why = p.getPersistentDataContainer().getOrDefault(cause, PersistentDataType.STRING, "UNKNOWN");
         if (ko.isKnocked(p)) {
             long left = ko.getRemainingSeconds(p);
@@ -249,7 +256,7 @@ public final class MedicalService implements Listener, TabExecutor {
         return "Tidak ada cedera KO.";
     }
 
-    private String handle(Player p, String[] args) {
+    String handle(Player p, String[] args) {
         if (!ko.authenticated(p) || p.isDead() || ko.isDeathInProgress(p)) return "Selesaikan login atau respawn dulu.";
         String action = args.length == 0 ? "status" : args[0].toLowerCase(Locale.ROOT);
         if ("status".equals(action)) return status(p);
@@ -274,6 +281,11 @@ public final class MedicalService implements Listener, TabExecutor {
     }
 
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        if (args.length == 0 && sender instanceof Player player && ko.authenticated(player)
+                && medic(player) && !ko.isKnocked(player) && !ko.hasPersistedKnockout(player)) {
+            plugin.menus().doctor(player);
+            return true;
+        }
         sender.sendMessage("§6Medis §7• §f" + (sender instanceof Player p ? handle(p, args) : "Gunakan di dalam game."));
         return true;
     }
