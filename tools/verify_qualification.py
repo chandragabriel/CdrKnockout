@@ -7,7 +7,8 @@ from pathlib import Path
 
 required = {
     "MenuSettingsTest": 9,
-    "MedicalServiceTest": 11,
+    "MedicalServiceTest": 16,
+    "VanillaHudTest": 4,
     "KnockoutIntegrationTest": 14,
     "RecoveryPolicyTest": 6,
     "ConfigSyncTest": 7,

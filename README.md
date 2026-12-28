@@ -2,7 +2,7 @@
 
 CdrKnockout adalah sistem knockout/revive modular untuk Paper yang dibuat oleh **CADERA / MENKIESTES**.
 
-Versi saat ini: **v1.2.0-RC2 — Medical & Admin GUI**
+Versi saat ini: **v1.2.0-RC3 — Vanilla HUD**
 
 Target utama: **Paper 1.21.11 + Java 21**, dengan dukungan Java Edition dan Bedrock melalui Geyser/Floodgate.
 
@@ -252,3 +252,12 @@ Menu chest vanilla, tanpa dependensi GUI, profesi atau resource pack. Pakai klik
 - `/cdrko admin` memerlukan `cdrknockout.command.admin` dan akses perintah dasar `cdrknockout.command`. Izin admin memberi akses dasar sebagai child. Izin tindakan tetap terpisah, termasuk `cdrknockout.command.knockout`, `cdrknockout.command.revive`, `cdrknockout.command.reload` dan `cdrknockout.hospital.admin`.
 - `cdrknockout.admin.settings` mengizinkan perubahan durasi, fitur dan world. Simpan memuat ulang konfigurasi, menutup menu dan menghentikan carry serta pencarian aktif. Hindari mengaktifkan KO di lobby. Gateway RTP tetap di config. Durasi baru berlaku untuk sesi berikutnya.
 - Uji dua pemain di Paper. Periksa jarak dan izin dokter setelah menu dibuka, klik ganda, shift, drag, tombol angka, pemain logout, izin ditarik, reload dan restart. Simpan backup folder sebelum ganti JAR.
+
+## 1.2.0-RC3 — HUD vanilla
+
+Actionbar bawaan menampilkan KO dan waktu m:ss, KRITIS saat mencapai ambang heartbeat, serta sisa cedera. Saat waktu KO tak terbatas, indikator ∞ diperbarui berkala. Template KO khusus tetap berlaku dan mendukung %clock%. Revive sederhana menampilkan bar dan persen. Tidak memerlukan ItemsAdder atau pack. Pengaturan custom HUD lama tetap opsional.
+
+- gameplay.medical.injury.treatment-seconds bernilai 3 secara default (0 instan, maksimum 30). Gunakan tombol Rawat atau /medis rawat <nama>. Dokter dan pasien harus tetap saling terjangkau. Damage positif pada salah satu pihak, pindah world, putus koneksi, hilang izin, jarak, penghalang dan reload membatalkan proses. Rawat tetap tanpa konsumsi kit.
+- gameplay.medical.injury.actionbar mengatur indikator cedera. Indikator menunggu 2 detik setelah revive dan mengalah pada interaksi aktif CdrKnockout. Actionbar bersama plugin lain perlu diuji langsung.
+- knockout.bleedout.heartbeat.accelerate mempercepat detak pada separuh akhir ambang kritis. Nonaktifkan untuk interval tetap.
+- GUI RC2 dan izin lama tetap berlaku. Backup folder, hentikan server, ganti JAR dan mulai kembali.

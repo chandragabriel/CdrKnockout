@@ -216,7 +216,7 @@ public final class KnockoutInteractions implements Listener {
         if (!enabled(feature) || !permission(actor, feature) || (search && lootFault())
                 || !regions.allowed(actor.getLocation()) || !regions.allowed(target.getLocation())) return;
         if ((search || flag("carry.require-empty-hand", true)) && !emptyHand(actor)) return;
-        if (!nearby(actor, target, feature) || busy(actor) || busy(target)
+        if (!nearby(actor, target, feature) || knockout.interactionBusy(actor) || knockout.interactionBusy(target)
                 || target.isInsideVehicle() || !target.getPassengers().isEmpty()
                 || !actor.getPassengers().isEmpty() || selfRevive.isSelfReviving(target)) return;
 

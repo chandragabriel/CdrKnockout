@@ -205,7 +205,8 @@ public final class KnockoutMenus implements Listener {
             m.button(22,Material.HONEY_BOTTLE,"Rawat cedera",() -> {
                 if (plugin.getServer().getPlayer(id) != t || !visible(p,t,false)) { back.run(); return; }
                 p.sendMessage("§6Medis §7• §f"+medical.handle(p,new String[]{"rawat", t.getName()}));
-                back.run();
+                if (medical.treating(p)) p.closeInventory();
+                else back.run();
             }, "Tanpa konsumsi kit");
         } else if (!admin && ko.isKnocked(t)) {
             m.button(22,Material.TOTEM_OF_UNDYING,"Revive di dekat pasien",p::closeInventory,"Tutup menu dan ikuti aturan revive");

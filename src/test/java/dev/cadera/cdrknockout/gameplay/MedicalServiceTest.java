@@ -36,6 +36,9 @@ class MedicalServiceTest {
         when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
         when(world.getUID()).thenReturn(UUID.randomUUID());
         when(patient.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(doctor.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(doctor.isOnline()).thenReturn(true);
+        when(patient.isOnline()).thenReturn(true);
         when(patient.getPersistentDataContainer()).thenReturn(data);
         doAnswer(i -> values.put(i.getArgument(0),i.getArgument(2))).when(data).set(any(),any(),any());
         doAnswer(i -> values.remove((Object)i.getArgument(0))).when(data).remove(any());
@@ -57,6 +60,7 @@ class MedicalServiceTest {
     void treat() { service.onCommand(doctor,null,"medis",new String[]{"rawat","patient"}); }
 
     @Test void reviveAndTreatWithoutChangingHp() {
+        config.set("gameplay.medical.injury.treatment-seconds",0);
         service.revived(patient);
         verify(speed).apply(patient,.15);
         assertFalse(values.isEmpty());
@@ -156,5 +160,65 @@ class MedicalServiceTest {
         service.respawn(event);
         verify(event,never()).setRespawnLocation(any());
         assertTrue(values.isEmpty());
+    }
+
+    @Test void durationLocksBothUntilSuccessfulFinish() {
+        service.revived(patient);
+        treat();
+        assertTrue(service.treating(doctor));
+        assertTrue(service.treating(patient));
+        assertFalse(values.isEmpty());
+        service.advance(System.currentTimeMillis()+3100);
+        assertFalse(service.treating(doctor));
+        assertFalse(service.treating(patient));
+        assertTrue(values.isEmpty());
+        service.advance(System.currentTimeMillis()+5000);
+        verify(patient,times(1)).sendMessage(contains("Cedera dirawat"));
+    }
+
+    @Test void distanceBreaksTreatment() {
+        service.revived(patient);
+        treat();
+        when(doctor.getLocation()).thenReturn(new Location(world,55,64,2));
+        service.advance(System.currentTimeMillis()+4000);
+        assertFalse(service.treating(patient));
+        assertFalse(values.isEmpty());
+    }
+
+    @Test void lostPermissionCannotComplete() {
+        service.revived(patient);
+        treat();
+        when(doctor.hasPermission("cdrknockout.medic")).thenReturn(false);
+        service.advance(System.currentTimeMillis()+4000);
+        assertFalse(service.treating(doctor));
+        assertFalse(values.isEmpty());
+    }
+
+    @Test void damageInterruptsOnlyWhenPositive() {
+        service.revived(patient);
+        treat();
+        var damage = mock(org.bukkit.event.entity.EntityDamageEvent.class);
+        when(damage.getEntity()).thenReturn(patient);
+        service.damaged(damage);
+        assertTrue(service.treating(patient));
+        when(damage.getFinalDamage()).thenReturn(1d);
+        service.damaged(damage);
+        assertFalse(service.treating(doctor));
+        assertFalse(values.isEmpty());
+    }
+
+    @Test void blockedSightAndReloadReleaseBoth() {
+        service.revived(patient);
+        treat();
+        when(doctor.hasLineOfSight(patient)).thenReturn(false);
+        service.advance(System.currentTimeMillis()+4000);
+        assertFalse(service.treating(patient));
+        when(doctor.hasLineOfSight(patient)).thenReturn(true);
+        treat();
+        assertTrue(service.treating(doctor));
+        service.reload();
+        assertFalse(service.treating(patient));
+        assertFalse(service.treating(doctor));
+        assertFalse(values.isEmpty());
     }
 }

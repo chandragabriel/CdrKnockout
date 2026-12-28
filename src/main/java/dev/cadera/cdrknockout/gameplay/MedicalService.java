@@ -50,12 +50,87 @@ public final class MedicalService implements Listener, TabExecutor {
                 && plugin.getConfig().getBoolean(ROOT + module + ".enabled", true);
     }
 
+    private final Map<UUID, Treatment> treatments = new HashMap<>();
+    private final Map<UUID, Long> hudAfter = new HashMap<>();
+    private record Treatment(Player doctor, Player patient, long start, long duration) {}
+    private int ticks;
+
+    public boolean treating(Player p) {
+        return p != null && treatments.containsKey(p.getUniqueId());
+    }
+
+    private boolean available(Player p) {
+        return p.isOnline() && !p.isDead() && !ko.isKnocked(p) && !ko.isDeathInProgress(p)
+                && !ko.hasPersistedKnockout(p) && !ko.otherChannel(p) && ko.authenticated(p);
+    }
+
+    private void tick() {
+        if (!treatments.isEmpty()) advance(System.currentTimeMillis());
+        if (++ticks >= 5) {
+            ticks = 0;
+            expire();
+        }
+    }
+
+    private void release(Treatment t) {
+        treatments.remove(t.doctor().getUniqueId(), t);
+        treatments.remove(t.patient().getUniqueId(), t);
+    }
+
+    private void cancel(Player p) {
+        Treatment t = treatments.get(p.getUniqueId());
+        if (t == null) return;
+        release(t);
+        for (Player viewer : List.of(t.doctor(), t.patient())) {
+            if (viewer.isOnline() && !viewer.isDead() && !ko.isKnocked(viewer) && !ko.otherChannel(viewer))
+                viewer.sendActionBar(net.kyori.adventure.text.Component.text("Perawatan terhenti"));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void damaged(org.bukkit.event.entity.EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player p && treating(p) && event.getFinalDamage() > 0) cancel(p);
+    }
+
+    void advance(long now) {
+        for (Treatment t : new HashSet<>(treatments.values())) {
+            Player d = t.doctor(), p = t.patient();
+            if (treatments.get(d.getUniqueId()) != t) continue;
+            if (!available(d) || !available(p) || !enabled("injury") || !medic(d)
+                    || !ko.isWorldEnabled(d.getWorld()) || !reachable(d,p) || remaining(p) == 0) {
+                cancel(d);
+                continue;
+            }
+            long elapsed = Math.max(0L, now-t.start());
+            if (elapsed >= t.duration()) {
+                release(t);
+                finish(d,p);
+                d.sendActionBar(VanillaHud.treatment(1));
+                p.sendActionBar(VanillaHud.treatment(1));
+            } else show(t, elapsed);
+        }
+    }
+
+    private void show(Treatment t, long elapsed) {
+        var bar = VanillaHud.treatment((double)elapsed/t.duration());
+        t.doctor().sendActionBar(bar);
+        t.patient().sendActionBar(bar);
+    }
+
+    private void finish(Player doctor, Player patient) {
+        clear(patient);
+        patient.sendMessage("§aCedera dirawat oleh " + doctor.getName() + ".");
+        doctor.sendMessage("§aCedera " + patient.getName() + " sudah dirawat.");
+    }
+
     public void start() {
         reload();
-        timer = plugin.getServer().getScheduler().runTaskTimer(plugin, this::expire, 20L, 20L);
+        timer = plugin.getServer().getScheduler().runTaskTimer(plugin, this::tick, 4L, 4L);
     }
 
     public void reload() {
+        treatments.clear();
+        hudAfter.clear();
         hospitals = new YamlConfiguration();
         if (file.exists()) {
             try {
@@ -69,6 +144,8 @@ public final class MedicalService implements Listener, TabExecutor {
     }
 
     public void stop() {
+        treatments.clear();
+        hudAfter.clear();
         if (timer != null) timer.cancel();
         for (Player p : plugin.getServer().getOnlinePlayers()) speed.remove(p);
         injured.clear();
@@ -84,12 +161,23 @@ public final class MedicalService implements Listener, TabExecutor {
         if (injured.isEmpty()) return;
         for (UUID id : new ArrayList<>(injured)) {
             Player p = plugin.getServer().getPlayer(id);
-            if (p == null) injured.remove(id);
-            else if (remaining(p) == 0) clear(p);
+            if (p == null) {
+                injured.remove(id);
+                hudAfter.remove(id);
+                continue;
+            }
+            long left = remaining(p);
+            if (left == 0) clear(p);
+            else if (plugin.getConfig().getBoolean(ROOT + "injury.actionbar", true)
+                    && System.currentTimeMillis() >= hudAfter.getOrDefault(id, 0L)
+                    && !treating(p) && available(p) && ko.isWorldEnabled(p.getWorld())) {
+                p.sendActionBar(VanillaHud.injury(left));
+            }
         }
     }
 
     private void clear(Player p) {
+        hudAfter.remove(p.getUniqueId());
         injured.remove(p.getUniqueId());
         p.getPersistentDataContainer().remove(until);
         speed.remove(p);
@@ -112,11 +200,13 @@ public final class MedicalService implements Listener, TabExecutor {
     }
 
     private void clearModifierOnly(Player p) {
+        hudAfter.remove(p.getUniqueId());
         injured.remove(p.getUniqueId());
         speed.remove(p);
     }
 
     public void knocked(Player p, DamageCause reason) {
+        cancel(p);
         clear(p);
         var data = p.getPersistentDataContainer();
         data.remove(pending);
@@ -131,12 +221,13 @@ public final class MedicalService implements Listener, TabExecutor {
         p.getPersistentDataContainer().set(until, PersistentDataType.LONG,
                 System.currentTimeMillis() + seconds * 1000L);
         refresh(p);
+        hudAfter.put(p.getUniqueId(), System.currentTimeMillis()+2000L);
         p.sendMessage("§6Cedera §7• §f" + seconds + " detik. Minta bantuan dokter atau tunggu sampai pulih.");
     }
 
     @EventHandler public void join(PlayerJoinEvent e) { refresh(e.getPlayer()); }
-    @EventHandler public void world(PlayerChangedWorldEvent e) { refresh(e.getPlayer()); }
-    @EventHandler public void quit(PlayerQuitEvent e) { clearModifierOnly(e.getPlayer()); }
+    @EventHandler public void world(PlayerChangedWorldEvent e) { cancel(e.getPlayer()); refresh(e.getPlayer()); }
+    @EventHandler public void quit(PlayerQuitEvent e) { cancel(e.getPlayer()); clearModifierOnly(e.getPlayer()); }
 
     static boolean eligibleDeath(String reason) {
         return "BLEEDOUT".equals(reason) || "RECOVERY_EXPIRED".equals(reason)
@@ -154,6 +245,7 @@ public final class MedicalService implements Listener, TabExecutor {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void death(PlayerDeathEvent e) {
         Player p = e.getEntity();
+        cancel(p);
         var data = p.getPersistentDataContainer();
         data.remove(pending);
         if (!ko.hasPersistedKnockout(p)) data.remove(cause);
@@ -275,9 +367,19 @@ public final class MedicalService implements Listener, TabExecutor {
         if (ko.isKnocked(patient) || ko.hasPersistedKnockout(patient) || ko.isDeathInProgress(patient))
             return "Pasien harus di-revive dahulu.";
         if (remaining(patient) == 0) return "Pasien tidak mengalami cedera KO.";
-        clear(patient);
-        patient.sendMessage("§aCedera dirawat oleh " + p.getName() + ".");
-        return "Cedera " + patient.getName() + " sudah dirawat.";
+        if (treating(p) || treating(patient) || !available(p) || !available(patient))
+            return "Dokter atau pasien sedang sibuk.";
+        int seconds = Math.clamp(plugin.getConfig().getInt(ROOT + "injury.treatment-seconds", 3), 0, 30);
+        if (seconds == 0) {
+            clear(patient);
+            patient.sendMessage("§aCedera dirawat oleh " + p.getName() + ".");
+            return "Cedera " + patient.getName() + " sudah dirawat.";
+        }
+        Treatment t = new Treatment(p, patient, System.currentTimeMillis(), seconds * 1000L);
+        treatments.put(p.getUniqueId(),t);
+        treatments.put(patient.getUniqueId(),t);
+        show(t,0);
+        return "Tetap dekat pasien selama " + seconds + " detik.";
     }
 
     @Override public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {

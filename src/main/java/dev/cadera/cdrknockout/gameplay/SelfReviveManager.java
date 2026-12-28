@@ -301,10 +301,9 @@ public final class SelfReviveManager implements Listener {
         }
         double progress = session.progress(now);
         int percent = (int) Math.floor(progress * 100.0D);
-        int segments = Math.max(5, plugin.getConfig().getInt("gameplay.self-revive.actionbar.bar-segments", 10));
-        int filled = Math.max(0, Math.min(segments, (int) Math.floor(progress * segments)));
+        int segments = Math.clamp(plugin.getConfig().getInt("gameplay.self-revive.actionbar.bar-segments", 10), 5, 24);
         boolean simple = plugin.getConfig().getBoolean("revive.display.actionbar.simple", true);
-        String bar = (simple ? "&a" : "&e") + "█".repeat(filled) + "&7" + "█".repeat(segments - filled);
+        String bar = dev.cadera.cdrknockout.gameplay.VanillaHud.bar(progress,segments,simple ? "&a" : "&e");
         if (simple) {
             player.sendActionBar(plugin.reviveHud().render(player, progress, bar));
             return;

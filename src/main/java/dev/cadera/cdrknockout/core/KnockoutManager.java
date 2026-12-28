@@ -4,6 +4,7 @@ import dev.cadera.cdrknockout.CdrKnockoutPlugin;
 import dev.cadera.cdrknockout.platform.PoseEngine;
 import dev.cadera.cdrknockout.gameplay.SelfReviveManager;
 import dev.cadera.cdrknockout.gameplay.MedicalService;
+import dev.cadera.cdrknockout.gameplay.VanillaHud;
 import dev.cadera.cdrknockout.gameplay.KnockoutInteractions;
 import dev.cadera.cdrknockout.execution.ExecutionManager;
 import dev.cadera.cdrknockout.revive.ReviveManager;
@@ -114,7 +115,13 @@ public final class KnockoutManager {
     }
 
     public boolean interactionBusy(Player player) {
-        return interactions != null && interactions.busy(player);
+        return (medical != null && medical.treating(player)) || (interactions != null && interactions.busy(player));
+    }
+
+    public boolean otherChannel(Player player) {
+        return (interactions != null && interactions.busy(player))
+                || (reviveManager != null && reviveManager.isReviver(player))
+                || (executionManager != null && executionManager.isExecutor(player));
     }
 
     public boolean isCarried(Player player) {
@@ -786,14 +793,14 @@ public final class KnockoutManager {
             }
 
             if (plugin.getConfig().getBoolean("knockout.display.actionbar.enabled", true)
-                    && session.shouldRefreshDisplay(remaining)) {
+                    && session.shouldRefreshDisplay(remaining, now)) {
                 String text = plugin.getConfig().getString(
                         "knockout.display.actionbar.text",
                         "&c&lKNOCKED &8| &fBleedout: &c%time%s"
                 );
                 if (text != null) {
-                    text = text.replace("%time%", remaining == Long.MAX_VALUE ? "∞" : Long.toString(remaining));
-                    player.sendActionBar(LEGACY.deserialize(text));
+                    long critical = Math.max(1L, plugin.getConfig().getLong("knockout.bleedout.heartbeat.start-at-seconds", 10));
+                    player.sendActionBar(VanillaHud.knockout(remaining, critical, text));
                 }
             }
         }
@@ -821,7 +828,10 @@ public final class KnockoutManager {
                     "knockout.bleedout.heartbeat.interval-ms",
                     1000L
             ));
-            if (remaining <= criticalAt && session.shouldHeartbeat(now, interval)) {
+            if (remaining > criticalAt) return;
+            interval = VanillaHud.interval(interval, remaining, criticalAt,
+                    plugin.getConfig().getBoolean("knockout.bleedout.heartbeat.accelerate", true));
+            if (session.shouldHeartbeat(now, interval)) {
                 playConfiguredSound(
                         player,
                         "knockout.bleedout.heartbeat.sound",
