@@ -46,9 +46,10 @@ jobs:
       - name: Execute isolated runtime qualification
         run: python3 tools/paper_smoke.py --paper target/paper.jar --plugin target/candidate/CdrKnockout-1.1.0-RC3.jar --workdir target/paper-smoke --accept-eula
       - name: Upload smoke evidence
-        if: always()
         uses: actions/upload-artifact@v4
+        if: always()
         with:
+          retention-days: 2
           name: CdrKnockout-RC3-Paper-Smoke-${{ github.run_id }}
           path: |
             target/paper-selection.json

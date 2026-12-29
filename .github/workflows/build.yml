@@ -1,6 +1,7 @@
 name: Build CdrKnockout
 
 on:
+  workflow_dispatch:
   push:
     branches: ["main"]
   pull_request:
@@ -27,9 +28,10 @@ jobs:
         run: python3 tools/verify_qualification.py target/surefire-reports target/qualification.json
 
       - name: Upload qualification evidence
-        if: always()
         uses: actions/upload-artifact@v4
+        if: failure() || (success() && github.event_name == 'workflow_dispatch')
         with:
+          retention-days: 2
           name: CdrKnockout-1.2.0-RC3-Qualification
           path: |
             target/surefire-reports/
@@ -55,7 +57,9 @@ jobs:
 
       - name: Upload jar
         uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
+          retention-days: 2
           name: CdrKnockout-1.2.0-RC3
           path: target/CdrKnockout-1.2.0-RC3.jar
           if-no-files-found: error
@@ -65,7 +69,9 @@ jobs:
 
       - name: Upload HUD resource packs
         uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
+          retention-days: 2
           name: CdrKnockout-1.2.0-RC3-HUD-Packs
           path: |
             target/hud-packs/CdrKnockout-HUD-Java.zip
