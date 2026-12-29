@@ -187,6 +187,7 @@ public final class KnockoutInteractions implements Listener {
     private boolean live(Player p) { return p != null && p.isOnline() && !p.isDead(); }
     private boolean actorValid(Player p) {
         return live(p) && !knockout.isKnocked(p) && !knockout.hasPersistedKnockout(p)
+                && knockout.authenticated(p)
                 && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE)
                 && !p.isInsideVehicle() && !p.isFlying() && !p.isGliding();
     }
@@ -215,7 +216,7 @@ public final class KnockoutInteractions implements Listener {
         if (!enabled(feature) || !permission(actor, feature) || (search && lootFault())
                 || !regions.allowed(actor.getLocation()) || !regions.allowed(target.getLocation())) return;
         if ((search || flag("carry.require-empty-hand", true)) && !emptyHand(actor)) return;
-        if (!nearby(actor, target, feature) || busy(actor) || busy(target)
+        if (!nearby(actor, target, feature) || knockout.interactionBusy(actor) || knockout.interactionBusy(target)
                 || target.isInsideVehicle() || !target.getPassengers().isEmpty()
                 || !actor.getPassengers().isEmpty() || selfRevive.isSelfReviving(target)) return;
 

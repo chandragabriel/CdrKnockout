@@ -26,7 +26,7 @@ import java.util.Locale;
 public final class CdrKnockoutCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBCOMMANDS = List.of(
-            "reload", "knockout", "revive", "kill", "status", "compat", "platform", "doctor"
+            "admin", "reload", "knockout", "revive", "kill", "status", "compat", "platform", "doctor"
     );
 
     private final CdrKnockoutPlugin plugin;
@@ -96,6 +96,12 @@ public final class CdrKnockoutCommand implements CommandExecutor, TabCompleter {
         }
 
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("admin")) {
+            if (!checkPermission(sender, "cdrknockout.command.admin")) return true;
+            if (sender instanceof Player admin) plugin.menus().admin(admin);
+            else sender.sendMessage("Gunakan menu di dalam game.");
+            return true;
+        }
         if (sub.equals("reload")) {
             if (!checkPermission(sender, "cdrknockout.command.reload")) {
                 return true;
@@ -280,6 +286,7 @@ public final class CdrKnockoutCommand implements CommandExecutor, TabCompleter {
             return SUBCOMMANDS.stream().filter(value -> value.startsWith(prefix)).toList();
         }
         if (args.length == 2
+                && !args[0].equalsIgnoreCase("admin")
                 && !args[0].equalsIgnoreCase("reload")
                 && !args[0].equalsIgnoreCase("compat")
                 && !args[0].equalsIgnoreCase("doctor")) {

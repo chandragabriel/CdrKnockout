@@ -4,6 +4,7 @@ import dev.cadera.cdrknockout.CdrKnockoutPlugin;
 import dev.cadera.cdrknockout.platform.ClientPlatform;
 import dev.cadera.cdrknockout.platform.ClientPlatformResolver;
 import net.kyori.adventure.key.Key;
+import dev.cadera.cdrknockout.gameplay.VanillaHud;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -44,6 +45,6 @@ public final class ReviveHud {
                         .font(FONT).color(NamedTextColor.WHITE);
             }
         }
-        return LEGACY.deserialize("&a&lREVIVE &r" + fallbackBar);
+        return LEGACY.deserialize("&a✚ Revive &r" + fallbackBar + " &f" + VanillaHud.percent(progress) + "%");
     }
 }

@@ -3,14 +3,14 @@ version: '${project.version}'
 main: dev.cadera.cdrknockout.CdrKnockoutPlugin
 api-version: '1.21'
 author: CADERA
-description: Production-stable modular knockout, revive, execution, gameplay expansion, public API, PlaceholderAPI, Java/Bedrock compatibility, persistence, diagnostics, and AxGraves engine for Paper servers.
+description: Release candidate for modular knockout, revive, execution, gameplay expansion, public API, PlaceholderAPI, Java/Bedrock compatibility, persistence, diagnostics, and AxGraves engine for Paper servers.
 website: https://github.com/MenkiPlugcore/CdrKnockout
-softdepend: [Vault, AuraSkills, AxGraves, Geyser-Spigot, floodgate, PlaceholderAPI, WorldGuard, GriefPrevention]
+softdepend: [AuthMe, Vault, AuraSkills, AxGraves, Geyser-Spigot, floodgate, PlaceholderAPI, WorldGuard, GriefPrevention]
 
 commands:
   cdrko:
     description: CdrKnockout administration command.
-    usage: /cdrko <reload|knockout|revive|kill|status|compat|platform|doctor> [player]
+    usage: /cdrko <admin|reload|knockout|revive|kill|status|compat|platform|doctor> [player]
     aliases: [cdrknockout, cko]
     permission: cdrknockout.command
   giveup:
@@ -34,7 +34,22 @@ commands:
     usage: /medkit <player> [amount]
     permission: cdrknockout.medkit.give
 
+  medis:
+    description: Periksa cedera, rawat pasien dan kelola titik rumah sakit.
+    usage: /medis <status|periksa|rawat|setrs|hapusrs> [pemain]
+
 permissions:
+  cdrknockout.command.admin:
+    description: Open the administration menu. Existing action permissions still apply.
+    default: op
+    children:
+      cdrknockout.command: true
+  cdrknockout.admin.settings:
+    description: Edit KO duration, worlds and feature switches in the administration menu.
+    default: op
+  cdrknockout.hospital.admin:
+    description: Mengatur titik respawn rumah sakit per world.
+    default: op
   cdrknockout.command:
     default: op
   cdrknockout.command.reload:

@@ -160,6 +160,14 @@ public final class KnockoutSession {
         lastDisplayedSecond = Long.MIN_VALUE;
     }
 
+    private long lastHudTime = Long.MIN_VALUE;
+
+    public boolean shouldRefreshDisplay(long remainingSeconds, long now) {
+        if (!shouldRefreshDisplay(remainingSeconds) && lastHudTime != Long.MIN_VALUE && now - lastHudTime < 1500L) return false;
+        lastHudTime = now;
+        return true;
+    }
+
     public boolean shouldRefreshDisplay(long remainingSeconds) {
         if (lastDisplayedSecond == remainingSeconds) {
             return false;
